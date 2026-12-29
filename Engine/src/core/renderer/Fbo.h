@@ -4,6 +4,7 @@
 #pragma once
 
 #include "main.h"
+#include <map>
 #include <string>
 
 namespace Phoenix {
@@ -56,8 +57,13 @@ namespace Phoenix {
 		void bind_tex(GLuint texUnit = 0, GLuint attachment = 0) const;
 		void clearColor() const;
 
-	private:
+		bool isDepthOnly() const;
+		GLuint getDepthTexture() const;
+		// Copy of a color attachment with a full mip chain, refreshed on each call
+		GLuint getMipmappedTexture(GLuint attachment);
 
+	private:
+		std::map<GLuint, GLuint> m_mipmapCopies;	// Attachment -> texture
 
 	};
 }

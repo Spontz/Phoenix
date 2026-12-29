@@ -7,10 +7,24 @@
 #include "core/renderer/CameraTypes.h"
 
 namespace Phoenix {
+
+	// Camera and bounds of the models drawn in the current frame, for post-processing shaders
+	struct SceneView final {
+		bool		valid = false;
+		glm::mat4	projection = glm::mat4(1.0f);
+		glm::mat4	view = glm::mat4(1.0f);
+		glm::vec3	boundsMin = glm::vec3(0.0f);
+		glm::vec3	boundsMax = glm::vec3(0.0f);
+
+		// Adds a mesh: its local bounds are placed with "model". The last camera wins.
+		void add(const glm::mat4& projection, const glm::mat4& view, const glm::mat4& model, const glm::vec3& localMin, const glm::vec3& localMax);
+	};
 	
 	class CameraManager {
 		friend class MathDriver;
 	public:
+
+		SceneView	m_sceneView;
 
 		CameraManager();
 		~CameraManager();

@@ -37,6 +37,8 @@ namespace Phoenix {
 		void clearFbos();
 		void clearFbosColor();
 		int	getOpenGLTextureID(uint32_t index, uint32_t attachment = 0);
+		int	getDepthTextureID(uint32_t index);
+		int	getMipmappedTextureID(uint32_t index, uint32_t attachment = 0);
 
 	private:
 		int		getFormat(std::string const& name);

@@ -30,7 +30,40 @@ namespace Phoenix {
 			glDeleteTextures(1, &m_depthAttachment);
 			glDeleteTextures(numAttachments, m_colorAttachment);
 			delete[] m_colorAttachment;
+			for (auto& [attachment, texture] : m_mipmapCopies)
+				glDeleteTextures(1, &texture);
 		}
+	}
+
+	bool Fbo::isDepthOnly() const
+	{
+		return engineFormat.starts_with("DEPTH");
+	}
+
+	GLuint Fbo::getDepthTexture() const
+	{
+		return isDepthOnly() ? m_colorAttachment[0] : m_depthAttachment;
+	}
+
+	GLuint Fbo::getMipmappedTexture(GLuint attachment)
+	{
+		if (attachment >= numAttachments || isDepthOnly())
+			return 0;
+
+		GLuint& texture = m_mipmapCopies[attachment];
+		if (texture == 0) {
+			const GLsizei levels = 1 + static_cast<GLsizei>(std::floor(std::log2(std::max(width, height))));
+			glCreateTextures(GL_TEXTURE_2D, 1, &texture);
+			glTextureStorage2D(texture, levels, iformat, width, height);
+			glTextureParameteri(texture, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+			glTextureParameteri(texture, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			glTextureParameteri(texture, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glTextureParameteri(texture, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		}
+
+		glCopyImageSubData(m_colorAttachment[attachment], GL_TEXTURE_2D, 0, 0, 0, 0, texture, GL_TEXTURE_2D, 0, 0, 0, 0, width, height, 1);
+		glGenerateTextureMipmap(texture);
+		return texture;
 	}
 
 	bool Fbo::upload(std::string EngineFormat, int Width, int Height, int iFormat, int Format, int Type, unsigned int numColorAttachments, bool useLinearFilter)
@@ -81,6 +114,11 @@ namespace Phoenix {
 			glCreateTextures(GL_TEXTURE_2D, 1, &m_depthAttachment);
 			glBindTexture(GL_TEXTURE_2D, m_depthAttachment);
 			glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH24_STENCIL8, width, height, 0, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8, NULL);
+			// The default filter needs mipmaps, which would leave the texture incomplete when sampled
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, m_depthAttachment, 0);
 
 			// tell OpenGL which color attachments we'll use (of this framebuffer) for rendering 

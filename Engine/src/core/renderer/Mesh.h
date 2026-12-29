@@ -88,6 +88,11 @@ constexpr uint32_t NUM_BONES_PER_VERTEX = 4; // Number of Bones per Vertex
 		// Get Material
 		Material* getMaterial();
 
+		bool isSkinned() const;
+
+		// Computes the bounds of the vertices, deformed by the given bones (none: as authored)
+		void computeBounds(const std::vector<glm::mat4>& bones);
+
 		// Read-only geometry access for CPU-side surface sampling.
 		const std::vector<Vertex>& getVertices() const;
 		const std::vector<unsigned int>& getIndices() const;
@@ -98,6 +103,7 @@ constexpr uint32_t NUM_BONES_PER_VERTEX = 4; // Number of Bones per Vertex
 
 		// Setup materials for drawing
 		void setMaterialShaderVars(SP_Shader shader, uint32_t startTexUnit = 0);
+		bool hasTexture(std::string_view shaderName) const;
 
 	private:
 		const aiMesh*				m_pMesh;		// ASSIMP mesh object
@@ -111,9 +117,11 @@ constexpr uint32_t NUM_BONES_PER_VERTEX = 4; // Number of Bones per Vertex
 		glm::mat4					m_matModel;				// Model Matrix for positioning the mesh
 		glm::mat4					m_matPrevModel;			// Previous model Matrix for positioning the mesh (useful for effects like motion blur)
 		glm::mat4					m_matNodeGlobal;		// Global transform coming from Assimp node hierarchy
-		glm::mat4					m_matNodeAnimated;		// Animated node transform, computed by the Model precalculation phase (independent of the section base model matrix)
+		glm::mat4					m_matNodeAnimated;		// Node transform of the current pose, computed by the Model precalculation phase (independent of the section base model matrix)
 		std::string					m_nodeName;
 		uint32_t					m_numVertices;
 		uint32_t					m_numFaces;
+		glm::vec3					m_boundsMin = glm::vec3(0.0f);	// Axis aligned bounds, in the space the mesh transform applies to
+		glm::vec3					m_boundsMax = glm::vec3(0.0f);
 	};
 }

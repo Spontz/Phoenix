@@ -6,6 +6,23 @@
 
 namespace Phoenix {
 
+	void SceneView::add(const glm::mat4& newProjection, const glm::mat4& newView, const glm::mat4& model, const glm::vec3& localMin, const glm::vec3& localMax)
+	{
+		for (int i = 0; i < 8; ++i) {
+			const glm::vec3 corner(
+				(i & 1) ? localMax.x : localMin.x,
+				(i & 2) ? localMax.y : localMin.y,
+				(i & 4) ? localMax.z : localMin.z
+			);
+			const glm::vec3 worldCorner = glm::vec3(model * glm::vec4(corner, 1.0f));
+			boundsMin = valid ? glm::min(boundsMin, worldCorner) : worldCorner;
+			boundsMax = valid ? glm::max(boundsMax, worldCorner) : worldCorner;
+			valid = true;
+		}
+		projection = newProjection;
+		view = newView;
+	}
+
 	// Init vars
 	CameraManager::CameraManager()
 		:

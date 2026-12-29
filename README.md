@@ -59,6 +59,52 @@ Start-Process `
 
 `Launcher\data\config\control.spo` must contain `slave 1` for the editor API to listen on `127.0.0.1:29100`.
 
+## Shader reference
+
+### Uniforms supplied by the engine
+
+Declare them in the shader and they are filled every frame. A `uniform` line in the SPO `[shader]` block with the same name takes precedence.
+
+| Uniform | Type | Value |
+|---|---|---|
+| `t`, `iTime` | `float` | Seconds since the section start |
+| `tend` | `float` | Section duration |
+| `beat` | `float` | Audio beat detection (1 on a beat, then fades) |
+| `beatPhase` | `float` | Musical beat phase `[0, 1)`, from the demo time and `demo_bpm` (`control.spo`, default 120) |
+| `vpWidth`, `vpHeight`, `aspectRatio` | `float` | Current viewport |
+| `iResolution` | `vec3` | Viewport width, height and 1 |
+| `uCameraPos` | `vec3` | Active camera position, including the model camera |
+
+`beatPhase` is also available in SPO expressions.
+
+### Model draws (`drawScene` and `drawSceneMatrix*`)
+
+Material values are set per mesh, so they override SPO `uniform` lines with the same name.
+
+| Uniform | Type | Value |
+|---|---|---|
+| `Mat_Ka`, `Mat_Kd`, `Mat_Ks`, `Mat_KsStrenght` | `vec3`, `float` | Material colors |
+| `metallicFactor`, `roughnessFactor`, `transmissionFactor`, `materialOpacity`, `emissiveFactor` | `float`, `vec3` | glTF PBR values |
+| `hasDiffuseTexture`, `hasNormalMap`, `hasEmissiveTexture`, `hasSpecularMap`, `hasHeightMap`, `hasPbrTextures`, `hasPbrWorkflow` | `bool` | Maps available for the mesh |
+| `texture_<type>N` | `sampler2D` | Material maps, `N` starting at 1. Maps the material lacks read as black, unless the SPO assigns a texture to that name |
+| `gBones` | `mat4[]` | Skinning matrices. If the shader declares it, skinned meshes get no node transform in `model` |
+
+Skinning shaders must treat vertices with zero bone weights as not skinned.
+
+### Post-processing
+
+Draw the scene into an FBO (`fboBind` ... `fboUnbind`) and filter it with a `drawQuad` section:
+
+```
+[shader]
+path /pool/shaders/post_depth_of_field.glsl
+uniform sampler2D iChannel0 fbo0
+uniform sampler2D iChannel1 fbo0 ATTACHMENT:DEPTH
+uniform sampler2D iChannel2 fbo0 MIPMAP
+```
+
+`ATTACHMENT:DEPTH` samples the FBO depth and `MIPMAP` a mipmapped copy of its color; sampler names are free. The engine also fills `iProjection`, `iInverseProjection`, `iView`, `iInverseView`, `iCameraRange`, `iSceneDepthRange` and `iSceneRadius` from the camera and models drawn earlier in the frame.
+
 # Screenshots
 
 <p align="center">

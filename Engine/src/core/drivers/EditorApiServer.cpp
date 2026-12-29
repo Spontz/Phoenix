@@ -1479,8 +1479,12 @@ namespace Phoenix {
 				// A previous failed reload leaves the section intentionally absent from runtime.
 				if (DEMO->m_sectionManager.hasSection(id))
 					DEMO->m_sectionManager.removeSectionsFromRuntime({ id });
+				const auto failedShaderReloads = DEMO->m_shaderManager.getFailedReloads();
 				const bool loaded = DEMO->loadScriptFromNetwork(*script);
-				if (loaded) {
+				if (loaded && DEMO->m_shaderManager.getFailedReloads() != failedShaderReloads) {
+					impact.failedSections.push_back({ id, type, "Shader did not compile. The last valid program is still running." });
+				}
+				else if (loaded) {
 					impact.reloadedSections.push_back({ id, type, "Reloaded after asset change." });
 				}
 				else {
@@ -1586,7 +1590,8 @@ namespace Phoenix {
 				size_t processed = 0;
 				for (const auto& section : sections) {
 					updateSectionSyncStatus(requestId, "replace-all", "loading", written + processed, totalSteps, loaded, failedIds.size(), false, std::format("Loading section {}...", section.id));
-					if (DEMO->loadScriptFromNetwork(section.content))
+					const auto failedShaderReloads = DEMO->m_shaderManager.getFailedReloads();
+					if (DEMO->loadScriptFromNetwork(section.content) && DEMO->m_shaderManager.getFailedReloads() == failedShaderReloads)
 						++loaded;
 					else
 						failedIds.push_back(section.id);
@@ -1634,7 +1639,9 @@ namespace Phoenix {
 			try {
 				if (DEMO->m_sectionManager.hasSection(section.id))
 					DEMO->m_sectionManager.deleteSections({ section.id });
-				const bool loaded = DEMO->loadScriptFromNetwork(section.content);
+				const auto failedShaderReloads = DEMO->m_shaderManager.getFailedReloads();
+				const bool loaded = DEMO->loadScriptFromNetwork(section.content)
+					&& DEMO->m_shaderManager.getFailedReloads() == failedShaderReloads;
 				updateSectionDependencyIndex(section);
 
 				std::string writeError;

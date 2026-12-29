@@ -124,7 +124,7 @@ namespace Phoenix {
 		m_pVars->validateAndSetValues();
 
 		// Set Image Texture unit ID, which will be the last of all the sampler2D that we have in all the shader variables
-		m_iVolumeImageTexUnitID = static_cast<int32_t>(m_pVars->sampler2D.size());
+		m_iVolumeImageTexUnitID = static_cast<int32_t>(m_pVars->textureUnitCount());
 
 		return !DEMO_checkGLError();
 	}

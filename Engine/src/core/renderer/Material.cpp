@@ -18,6 +18,21 @@ namespace Phoenix {
 	{
 	}
 
+	bool Material::isSlotName(std::string_view name)
+	{
+		static constexpr std::string_view slotTypes[] = {
+			"texture_diffuse", "texture_specular", "texture_ambient", "texture_height", "texture_normal",
+			"texture_emissive", "texture_roughness", "texture_shininess", "texture_ambientoclussion",
+			"texture_metalness", "texture_unknown", "texture_none"
+		};
+
+		const auto digits = name.find_last_not_of("0123456789") + 1;
+		if (digits == name.size() || name[digits] == '0')
+			return false;
+
+		return std::find(std::begin(slotTypes), std::end(slotTypes), name.substr(0, digits)) != std::end(slotTypes);
+	}
+
 	void Material::Load(
 		const aiMaterial* pMaterial,
 		const aiScene* pScene,
@@ -89,6 +104,14 @@ namespace Phoenix {
 		textures.insert(textures.end(), noneMaps.begin(), noneMaps.end());
 		Logger::info(LogLevel::low, "The mesh has {} noneMaps", noneMaps.size());
 
+		// Assimp no longer reports the packed glTF metallic-roughness texture as "unknown", which is
+		// the name existing shaders sample
+		if (unknownMaps.empty() && !metalnessMaps.empty()) {
+			textureStack packed = metalnessMaps.front();
+			packed.shaderName = "texture_unknown1";
+			textures.emplace_back(packed);
+		}
+
 		aiColor3D color;
 
 		// Diffuse color
@@ -103,6 +126,16 @@ namespace Phoenix {
 		pMaterial->Get(AI_MATKEY_SHININESS_STRENGTH, strenghtSpecular);
 		pMaterial->Get(AI_MATKEY_COLOR_SPECULAR, color);
 		colSpecular = glm::vec3(color.r, color.g, color.b);
+
+		// glTF PBR values
+		aiColor3D emissive(0.0f, 0.0f, 0.0f);
+		pMaterial->Get(AI_MATKEY_COLOR_EMISSIVE, emissive);
+		colEmissive = glm::vec3(emissive.r, emissive.g, emissive.b);
+		const bool hasMetallicFactor = pMaterial->Get(AI_MATKEY_METALLIC_FACTOR, metallicFactor) == AI_SUCCESS;
+		const bool hasRoughnessFactor = pMaterial->Get(AI_MATKEY_ROUGHNESS_FACTOR, roughnessFactor) == AI_SUCCESS;
+		hasPbrFactors = hasMetallicFactor || hasRoughnessFactor;
+		pMaterial->Get(AI_MATKEY_TRANSMISSION_FACTOR, transmissionFactor);
+		pMaterial->Get(AI_MATKEY_OPACITY, opacity);
 	}
 
 	// checks all material textures of a given type and loads the textures if they're not loaded yet.

@@ -46,6 +46,8 @@ namespace Phoenix {
 		int32_t		fboAttachment;	// Fbo attachment
 		int32_t		texUnitID;		// Texture unit ID
 		bool		isFBO;			// is the Sampler2D an FBO?
+		bool		isDepth = false;	// Sample the depth of the FBO
+		bool		useMipmaps = false;	// Sample a mipmapped copy of the FBO attachment
 	};
 
 	// SamplerCube (CUBEMAP) evaluation
@@ -99,6 +101,8 @@ namespace Phoenix {
 		ShaderVars(Section* pSection, SP_Shader const& spShader);
 		bool ReadString(std::string_view stringVar); // Reads a string that contains vars and add it
 		void setValues();
+		// Texture units used by the samplers of the script, which are the first ones
+		size_t textureUnitCount() const { return sampler2D.size() + samplerCube.size(); }
 
 		// Validates if all variables exist in the shader, and thows an error if does not exist
 		void validateValues();
@@ -111,9 +115,12 @@ namespace Phoenix {
 		SP_Shader my_shader;	// Shader where the vars are poiting
 		Section* my_section;	// Section where the vars are needed (required for formula variables, like time, etc.)
 
+		// Uniforms that the engine fills by itself. The script values, set afterwards, take precedence.
+		void setEngineUniforms();
+
 		size_t splitString(const std::string& txt, std::vector<std::string>& strs, char ch);
 		bool loadTextureProperty(Texture::Properties& texProperty, const std::string& property);
-		bool loadFboProperty(int32_t& colorAttachments, const std::string& property);
+		bool loadFboProperty(varSampler2D& options, int32_t& colorAttachments, const std::string& property);
 		VarType getVarType(std::string_view varTypeStr) const;
 		
 	};

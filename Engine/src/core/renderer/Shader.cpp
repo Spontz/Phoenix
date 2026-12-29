@@ -183,22 +183,18 @@ namespace Phoenix {
 
 	// Loads a shader
 	// Returns true is loaded OK
-	// Returns false is failed loading shader
+	// Returns false is failed loading shader. A previously loaded program is kept in that case.
 	bool Shader::load(std::string_view URI, const std::vector<std::string>& feedbackVaryings)
 	{
-		// If we already have loaded this shader, we unload it first
-		if (m_id > 0) {
-			glUseProgram(0);
-			glDeleteProgram(m_id);
-			m_id = 0;
-			m_UniformLocationCache.clear();
-		}
-
 		m_URI = URI;
 
 		// retrieve the vertex/fragment source code from filePath
 		std::string source{ Utils::readASCIIFile(URI) };
 		addLineDirective(source);
+
+		// Recompiling an unchanged shader would only reset the uniforms that other sections have set
+		if (m_id != 0 && source == m_source && feedbackVaryings == m_feedbackVaryings)
+			return true;
 
 		ShaderSources shaderSources;
 		std::string parseError;
@@ -207,7 +203,63 @@ namespace Phoenix {
 			return false;
 		}
 
-		return compile(shaderSources, feedbackVaryings);
+		if (!compile(shaderSources, feedbackVaryings))
+			return false;
+
+		m_source = std::move(source);
+		m_feedbackVaryings = feedbackVaryings;
+		return true;
+	}
+
+	void Shader::readActiveUniforms()
+	{
+		m_uniformTypes.clear();
+		m_sampler2DNames.clear();
+
+		GLint count = 0;
+		GLint maxLength = 0;
+		glGetProgramiv(m_id, GL_ACTIVE_UNIFORMS, &count);
+		glGetProgramiv(m_id, GL_ACTIVE_UNIFORM_MAX_LENGTH, &maxLength);
+		std::vector<GLchar> buffer(static_cast<size_t>(std::max(maxLength, 1)));
+
+		for (GLint i = 0; i < count; ++i) {
+			GLsizei length = 0;
+			GLint size = 0;
+			GLenum type = GL_NONE;
+			glGetActiveUniform(m_id, i, static_cast<GLsizei>(buffer.size()), &length, &size, &type, buffer.data());
+
+			std::string name(buffer.data(), length);
+			if (name.ends_with("[0]"))
+				name.resize(name.size() - 3);
+
+			if (type == GL_SAMPLER_2D)
+				m_sampler2DNames.emplace_back(name);
+			m_uniformTypes.emplace(std::move(name), type);
+		}
+	}
+
+	GLenum Shader::getUniformType(std::string_view name) const
+	{
+		const auto it = m_uniformTypes.find(std::string(name));
+		return it == m_uniformTypes.end() ? GL_NONE : it->second;
+	}
+
+	const std::vector<std::string>& Shader::getSampler2DNames() const
+	{
+		return m_sampler2DNames;
+	}
+
+	void Shader::setUserSamplers(std::unordered_map<std::string, int32_t> samplers)
+	{
+		m_userSamplers = std::move(samplers);
+	}
+
+	std::optional<int32_t> Shader::getUserSamplerUnit(const std::string& name) const
+	{
+		const auto it = m_userSamplers.find(name);
+		if (it == m_userSamplers.end())
+			return std::nullopt;
+		return it->second;
 	}
 
 	// Activates the shader
@@ -369,6 +421,7 @@ namespace Phoenix {
 		const bool hasCompute =  shaderSources.contains(GL_COMPUTE_SHADER);
 
 		const bool isComputeProgram = hasCompute;
+		ShaderProgramType programType = ShaderProgramType::Traditional;
 
 		if (isComputeProgram) {
 			if (hasVertex || hasFragment ||	hasGeometry) {
@@ -379,23 +432,30 @@ namespace Phoenix {
 				Logger::error("Invalid compute shader '{}': transform feedback varyings are not valid for compute shaders", m_URI);
 				return false;
 			}
-			m_programType = ShaderProgramType::Compute;
+			programType = ShaderProgramType::Compute;
 		}
 		else {
 			if (!hasVertex || !hasFragment) {
 				Logger::error("Invalid traditional shader '{}': vertex and fragment stages are required", m_URI);
 				return false;
 			}
-			m_programType = ShaderProgramType::Traditional;
 		}
 
-		m_id = glCreateProgram();
+		const GLuint program = glCreateProgram();
 		std::vector<GLuint> glShaderIDs;
 		glShaderIDs.reserve(shaderSources.size());
 
+		const auto discardProgram = [&program, &glShaderIDs]() {
+			for (auto shaderID : glShaderIDs)
+				glDeleteShader(shaderID);
+			glDeleteProgram(program);
+		};
+
 		for (auto const& [type, source] : shaderSources) {
-			if (type == 0)
+			if (type == 0) {
+				discardProgram();
 				return false;
+			}
 
 			const GLuint shader = glCreateShader(type);
 			const GLchar* sourceCStr = source.c_str();
@@ -413,6 +473,7 @@ namespace Phoenix {
 				glGetShaderInfoLog(shader, maxLength, &maxLength, infoLog);
 
 				glDeleteShader(shader);
+				discardProgram();
 
 				Logger::error(
 					"Shader Compile ({} - {}) log: {}",
@@ -424,7 +485,7 @@ namespace Phoenix {
 				return false;
 			}
 
-			glAttachShader(m_id, shader);
+			glAttachShader(program, shader);
 			glShaderIDs.emplace_back(shader);
 		}
 
@@ -437,7 +498,7 @@ namespace Phoenix {
 				feedbackVaryings_cStr.emplace_back(i.c_str());
 
 			glTransformFeedbackVaryings(
-				m_id,
+				program,
 				static_cast<GLsizei>(feedbackVaryings_cStr.size()),
 				feedbackVaryings_cStr.data(),
 				GL_INTERLEAVED_ATTRIBS
@@ -446,25 +507,21 @@ namespace Phoenix {
 
 
 		// Link our program
-		glLinkProgram(m_id);
+		glLinkProgram(program);
 
 		// Note the different functions here: glGetProgram* instead of glGetShader*.
 		GLint isLinked;
-		glGetProgramiv(m_id, GL_LINK_STATUS, &isLinked);
+		glGetProgramiv(program, GL_LINK_STATUS, &isLinked);
 		if (isLinked == GL_FALSE) {
 			GLint maxLength;
-			glGetProgramiv(m_id, GL_INFO_LOG_LENGTH, &maxLength);
+			glGetProgramiv(program, GL_INFO_LOG_LENGTH, &maxLength);
 
 			// The maxLength includes the NULL character
 			GLchar* infoLog = new GLchar[maxLength];
-			glGetProgramInfoLog(m_id, maxLength, &maxLength, infoLog);
+			glGetProgramInfoLog(program, maxLength, &maxLength, infoLog);
 
 			// We don't need the program anymore.
-			glDeleteProgram(m_id);
-
-			for (auto shaderID : glShaderIDs)
-				glDeleteShader(shaderID);
-
+			discardProgram();
 
 			Logger::error("Shader Linking: file {}, log: {}", m_URI, infoLog);
 			delete[] infoLog;
@@ -472,9 +529,19 @@ namespace Phoenix {
 		}
 
 		for (auto id : glShaderIDs) {
-			glDetachShader(m_id, id);
+			glDetachShader(program, id);
 			glDeleteShader(id);
 		}
+
+		if (m_id != 0) {
+			glUseProgram(0);
+			glDeleteProgram(m_id);
+		}
+		m_id = program;
+		m_programType = programType;
+		m_UniformLocationCache.clear();
+		m_userSamplers.clear();
+		readActiveUniforms();
 
 		return true;
 	}

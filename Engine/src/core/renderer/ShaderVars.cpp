@@ -230,13 +230,18 @@ namespace Phoenix {
 				}
 				
 				// Read the FBO properties
+				varSampler2D options;
 				for (auto const& prop : var_properties) {
-					if (!loadFboProperty(colorAttachmentToSend, prop))
+					if (!loadFboProperty(options, colorAttachmentToSend, prop))
 						Logger::error("Section {}: sampler2D {} has a non recognized property: {}", my_section->identifier, var_value, prop);
 				}
 
 				// Get the total FBO attachments available
 				int fboAttachments = DEMO->m_fboManager.fbo[fboNum]->numAttachments;
+
+				// The depth is a single texture
+				if (options.isDepth)
+					colorAttachmentToSend = 0;
 
 				// If we need to send a specific attachment...
 				if (colorAttachmentToSend >= 0) {
@@ -256,6 +261,7 @@ namespace Phoenix {
 						auto var = std::make_shared<varSampler2D>();
 
 						var->isFBO = true;
+						var->useMipmaps = options.useMipmaps;
 						var->fboNum = fboNum;
 						var->fboAttachment = i;
 						var->name = var_name;
@@ -272,6 +278,8 @@ namespace Phoenix {
 					auto var = std::make_shared<varSampler2D>();
 
 					var->isFBO = true;
+					var->isDepth = options.isDepth;
+					var->useMipmaps = options.useMipmaps;
 					var->fboNum = fboNum;
 					var->fboAttachment = colorAttachmentToSend;
 					var->name = var_name;
@@ -349,9 +357,63 @@ namespace Phoenix {
 		return true;
 	}
 
+	void ShaderVars::setEngineUniforms()
+	{
+		const auto setFloat = [this](const char* name, float value) {
+			if (my_shader->getUniformType(name) == GL_FLOAT)
+				my_shader->setValue(name, value);
+		};
+
+		auto& demo = *DEMO;
+		const Viewport& viewport = demo.m_Window->GetCurrentViewport();
+		setFloat("t", my_section->runTime);
+		setFloat("iTime", my_section->runTime);
+		setFloat("tend", my_section->duration);
+		setFloat("beat", demo.m_soundManager.m_fBeat);
+		setFloat("beatPhase", demo.m_beatPhase);
+		setFloat("vpWidth", static_cast<float>(viewport.width));
+		setFloat("vpHeight", static_cast<float>(viewport.height));
+		setFloat("aspectRatio", viewport.GetAspectRatio());
+
+		if (my_shader->getUniformType("iResolution") == GL_FLOAT_VEC3)
+			my_shader->setValue("iResolution", glm::vec3(viewport.width, viewport.height, 1.0f));
+
+		Camera* pCamera = demo.m_cameraManager.getActiveCamera();
+		if (my_shader->getUniformType("uCameraPos") == GL_FLOAT_VEC3)
+			my_shader->setValue("uCameraPos", pCamera->getPosition());
+
+		// Camera and bounds of the scene drawn in this frame, for post-processing
+		const SceneView& scene = demo.m_cameraManager.m_sceneView;
+		const glm::mat4 projection = scene.valid ? scene.projection : demo.m_cameraManager.getActiveProjection();
+		const glm::mat4 view = scene.valid ? scene.view : demo.m_cameraManager.getActiveView();
+		my_shader->setValue("iProjection", projection);
+		my_shader->setValue("iView", view);
+		if (my_shader->getUniformType("iInverseProjection") == GL_FLOAT_MAT4)
+			my_shader->setValue("iInverseProjection", glm::inverse(projection));
+		if (my_shader->getUniformType("iInverseView") == GL_FLOAT_MAT4)
+			my_shader->setValue("iInverseView", glm::inverse(view));
+
+		const float nearPlane = projection[3][2] / (projection[2][2] - 1.0f);
+		const float farPlane = projection[3][2] / (projection[2][2] + 1.0f);
+		if (my_shader->getUniformType("iCameraRange") == GL_FLOAT_VEC2)
+			my_shader->setValue("iCameraRange", glm::vec2(nearPlane, farPlane));
+
+		const glm::vec3 center = scene.valid ? (scene.boundsMin + scene.boundsMax) * 0.5f : glm::vec3(0.0f);
+		const float radius = scene.valid ? glm::length(scene.boundsMax - scene.boundsMin) * 0.5f : 1.0f;
+		setFloat("iSceneRadius", radius);
+		if (my_shader->getUniformType("iSceneDepthRange") == GL_FLOAT_VEC2) {
+			const float centerDistance = -(view * glm::vec4(center, 1.0f)).z;
+			const float sceneNear = std::max(centerDistance - radius, nearPlane);
+			const float sceneFar = std::max(centerDistance + radius, sceneNear + radius * 0.01f);
+			my_shader->setValue("iSceneDepthRange", glm::vec2(sceneNear, sceneFar));
+		}
+	}
+
 	// Set all the shader values. Please note that the shader must be used before!!
 	void ShaderVars::setValues()
 	{
+		setEngineUniforms();
+
 		for (auto& var : vfloat) {
 			var->eva->executeFormula();
 			my_shader->setValue(var->name.c_str(), var->value);
@@ -393,24 +455,34 @@ namespace Phoenix {
 			my_shader->setValue(var->name.c_str(), var->value);
 		}
 
+		std::unordered_map<std::string, int32_t> userSamplers;
 		for (auto& var : sampler2D) {
+			userSamplers[var->name] = var->texUnitID;
 			my_shader->setValue(var->name.c_str(), var->texUnitID);
 			// This ugly and dirty. This is needed because when we rezise the screen, the FBO's are
 			// recalculated (therefore texGLid is changed), therefoere we need to look everytime if
 			// the 'texture GL id' has changed
 			if (var->isFBO) {
-				glBindTextureUnit(var->texUnitID, DEMO->m_fboManager.getOpenGLTextureID(var->fboNum,var->fboAttachment));
+				int textureID;
+				if (var->isDepth)
+					textureID = DEMO->m_fboManager.getDepthTextureID(var->fboNum);
+				else if (var->useMipmaps)
+					textureID = DEMO->m_fboManager.getMipmappedTextureID(var->fboNum, var->fboAttachment);
+				else
+					textureID = DEMO->m_fboManager.getOpenGLTextureID(var->fboNum, var->fboAttachment);
+				glBindTextureUnit(var->texUnitID, textureID);
 			}
 			else
 				glBindTextureUnit(var->texUnitID, var->texture->m_textureID);
 		}
+		my_shader->setUserSamplers(std::move(userSamplers));
 
-		for (auto& var : samplerCube) {
+		// Cubemaps go after the 2D samplers: two sampler types cannot share a texture unit
+		for (size_t i = 0; i < samplerCube.size(); ++i) {
+			auto& var = samplerCube[i];
+			var->cubemapUnitID = static_cast<int32_t>(sampler2D.size() + i);
 			my_shader->setValue(var->name.c_str(), var->cubemapUnitID);
-			var->cubemap->bind();
-			//glBindTextureUnit(var->cubemapUnitID, var->cubemap->m_cubemapID);
-			//Logger::info(LogLevel::high, "Cubemap num. {} of {}", i, samplerCube.size());
-			//Logger::info(LogLevel::high, "Cubemap name, Texture Unit, cubeMapID: {},{},{}", var->name.c_str(), var->cubemapUnitID, var->cubemap->m_cubemapID);
+			var->cubemap->bind(var->cubemapUnitID);
 		}
 	}
 
@@ -424,6 +496,11 @@ namespace Phoenix {
 		for (auto& var : vint) {
 			if (-1 == my_shader->getUniformLocation(var->name))
 				Logger::error("Variable 'uniform int {}' not found in section {} [{}], shader '{}'", var->name, my_section->type_str, my_section->identifier, my_shader->getURI());
+		}
+
+		for (auto& var : vuint) {
+			if (-1 == my_shader->getUniformLocation(var->name))
+				Logger::error("Variable 'uniform uint {}' not found in section {} [{}], shader '{}'", var->name, my_section->type_str, my_section->identifier, my_shader->getURI());
 		}
 
 		for (auto& var : vec2) {
@@ -511,10 +588,18 @@ namespace Phoenix {
 	}
 
 
-	bool ShaderVars::loadFboProperty(int32_t& colorAttachments, const std::string& property)
+	bool ShaderVars::loadFboProperty(varSampler2D& options, int32_t& colorAttachments, const std::string& property)
 	{
 		bool loaded = false;
-		if (property.rfind("ATTACHMENT:", 0) == 0) {
+		if (property == "MIPMAP") {
+			options.useMipmaps = true;
+			loaded = true;
+		}
+		else if (property == "ATTACHMENT:DEPTH") {
+			options.isDepth = true;
+			loaded = true;
+		}
+		else if (property.rfind("ATTACHMENT:", 0) == 0) {
 			size_t pos = property.find_first_of(":");
 			std::string attachmentsStr = property.substr(pos + 1);
 			try {

@@ -84,7 +84,6 @@ namespace Phoenix {
 
 		// Configure Blur shader
 		m_pShader->use();
-		m_pShader->setValue("image", 0);	// The image is in the texture unit 0
 
 		m_pVars = new ShaderVars(this, m_pShader);
 
@@ -123,6 +122,8 @@ namespace Phoenix {
 			bool horizontal = true;
 			bool first_iteration = true;
 			m_pShader->use();
+			m_pVars->setValues();
+			m_pShader->setValue("image", 0);	// The image is in the texture unit 0
 
 			// Prevent negative Blurs
 			if (m_fBlurAmount < 0)

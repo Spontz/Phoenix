@@ -550,6 +550,9 @@ namespace Phoenix {
 			// Check if demo should be ended or should be restarted
 			checkDemoEnd();
 
+			m_beatPhase = std::fmod(m_demoRunTime * m_demoBpm / 60.0f, 1.0f);
+			m_cameraManager.m_sceneView = {};
+
 			// Update audio-reactive values before sections evaluate their expressions.
 			if (m_sound && (m_status & DemoStatus::PLAY)) {
 				if (m_soundManager.performFFT(m_realFrameTime) && m_debug)
@@ -781,6 +784,7 @@ namespace Phoenix {
 			m_textureManager.m_forceLoad = true;
 			m_shaderManager.m_forceLoad = true;
 			m_soundManager.m_forceLoad = true;
+			m_modelManager.m_forceLoad = true;
 		}
 		return true;
 	}

@@ -24,6 +24,21 @@ namespace Phoenix {
 	static inline glm::mat4 mat4_cast(const aiMatrix4x4& m) { return glm::transpose(glm::make_mat4(&m.a1)); }
 	static inline glm::mat4 mat4_cast(const aiMatrix3x3& m) { return glm::transpose(glm::make_mat3(&m.a1)); }
 
+	// View matrix of a camera defined relative to a node with the given world transform
+	static glm::mat4 cameraViewMatrix(const glm::mat4& world, const glm::vec3& position, const glm::vec3& lookAt, const glm::vec3& up)
+	{
+		const glm::vec3 worldPosition = glm::vec3(world * glm::vec4(position, 1.0f));
+		glm::vec3 worldForward = glm::mat3(world) * lookAt;
+		glm::vec3 worldUp = glm::mat3(world) * up;
+
+		worldForward = glm::length(worldForward) > 0.0f ? glm::normalize(worldForward) : glm::vec3(0.0f, 0.0f, -1.0f);
+		worldUp = glm::length(worldUp) > 0.0f ? glm::normalize(worldUp) : glm::vec3(0.0f, 1.0f, 0.0f);
+		if (std::abs(glm::dot(worldForward, worldUp)) > 0.9999f)
+			worldUp = std::abs(worldForward.y) > 0.9f ? glm::vec3(0.0f, 0.0f, 1.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
+
+		return glm::lookAt(worldPosition, worldPosition + worldForward, worldUp);
+	}
+
 	Model::Model()
 		:
 		m_matProjection(glm::mat4(1)),
@@ -33,7 +48,6 @@ namespace Phoenix {
 		m_matPrevProjection(glm::mat4(1)),
 		m_matPrevView(glm::mat4(1)),
 		m_matPrevMVP(glm::mat4(1)),
-		m_matGlobalInverseTransform(glm::mat4(1)),
 		m_statNumAnimations(0),
 		m_numBones(0),
 		m_statNumCameras(0),
@@ -53,6 +67,9 @@ namespace Phoenix {
 
 	Model::~Model()
 	{
+		for (auto* pCamera : m_camera)
+			delete pCamera;
+		m_camera.clear();
 		meshes.clear();
 		directory = "";
 		filename = "";
@@ -64,11 +81,57 @@ namespace Phoenix {
 		// Resolve the animated state of the model: node hierarchy walk, bone transformations,
 		// per-mesh animated transforms and the view matrix of every camera in the model file.
 		// No GPU work is issued here, and no previous-frame matrix is advanced.
-		if (playAnimation && m_pScene && m_pScene->HasAnimations())
-			boneTransform(currentTime);
+		if (playAnimation && isAnimationPlayable()) {
+			const aiAnimation* pAnimation = m_pScene->mAnimations[m_currentAnimation];
+			const float ticksPerSecond = static_cast<float>(pAnimation->mTicksPerSecond != 0 ? pAnimation->mTicksPerSecond : 25.0);
+			float animationTime = static_cast<float>(fmod(currentTime * ticksPerSecond, m_animDuration));
+			// fmod keeps the sign of the dividend, and the time comes from a script expression
+			// that is not guaranteed to be positive, so wrap it back into [0, m_animDuration)
+			if (animationTime < 0.0f)
+				animationTime += static_cast<float>(m_animDuration);
+
+			updatePose(pAnimation, animationTime);
+			m_poseIsAnimated = true;
+		}
+		else if (m_poseIsAnimated) {
+			updatePose(nullptr, 0.0f);
+			m_poseIsAnimated = false;
+		}
 
 		// Capture the selected model camera so sections can feed it to their expressions
 		resolveModelCamera();
+	}
+
+	bool Model::isAnimationPlayable()
+	{
+		if (!m_pScene || !m_pScene->HasAnimations())
+			return false;
+
+		// Without a valid duration the fmod of the animation time is a division by zero and yields NaN
+		if (m_animDuration <= 0.0) {
+			// Called once per frame, so report each offending animation only once
+			if (m_lastInvalidAnimDuration != m_currentAnimation) {
+				m_lastInvalidAnimDuration = m_currentAnimation;
+				Logger::error("The animation number [{}] of the file [{}] has no valid duration, bone transformations will not be computed", m_currentAnimation, filename);
+			}
+			return false;
+		}
+		return true;
+	}
+
+	void Model::updatePose(const aiAnimation* pAnimation, float animationTime)
+	{
+		ReadNodeHeirarchy(pAnimation, animationTime, m_pScene->mRootNode, glm::mat4(1.0f));
+
+		for (auto const& bone : m_boneInfoMap)
+			m_boneTransforms[bone.second.id] = bone.second.FinalTransformation;
+
+		++m_poseVersion;
+	}
+
+	glm::mat4 Model::getMeshTransform(const Mesh& mesh, bool gpuSkinned) const
+	{
+		return (gpuSkinned && mesh.isSkinned()) ? glm::mat4(1.0f) : mesh.m_matNodeAnimated;
 	}
 
 	void Model::resolveModelCamera()
@@ -102,7 +165,8 @@ namespace Phoenix {
 
 	void Model::uploadBoneTransforms(SP_Shader shader)
 	{
-		if (playAnimation && m_pScene && m_pScene->HasAnimations() && !m_boneTransforms.empty())
+		// Uploaded even when not animating: the uniform keeps the values of the last model drawn with this shader
+		if (!m_boneTransforms.empty())
 			shader->setValue("gBones", m_boneTransforms[0], (GLsizei)m_boneTransforms.size());
 	}
 
@@ -123,12 +187,14 @@ namespace Phoenix {
 		shader->setValue("prev_projection", m_matPrevProjection);// TODO: Not to be stored here: What happens if we are drawing multiple instances of the same object?
 		shader->setValue("prev_view", m_matPrevView);
 
+		const bool gpuSkinned = shader->getUniformLocation("gBones") != -1;
+
 		// Then, send the model matrice of each mesh and draw them
 		for (auto& mesh : meshes) {
 			// Compose the final model matrix from the base transform given by the section and the
 			// node transform resolved for this frame. Keeping these separate lets a single PreCalc
 			// serve every draw of this model, even when the base transform changes per instance.
-			mesh->m_matModel = m_matBaseModel * (playAnimation ? mesh->m_matNodeAnimated : mesh->m_matNodeGlobal);
+			mesh->m_matModel = m_matBaseModel * getMeshTransform(*mesh, gpuSkinned);
 
 			// Send model matrix
 			shader->setValue("model", mesh->m_matModel);
@@ -142,6 +208,7 @@ namespace Phoenix {
 			mesh->m_matPrevModel = mesh->m_matModel;
 
 			// Draw
+			DEMO->m_cameraManager.m_sceneView.add(m_matProjection, m_matView, mesh->m_matModel, mesh->m_boundsMin, mesh->m_boundsMax);
 			mesh->Draw(shader, startTexUnit);
 		}
 
@@ -233,9 +300,6 @@ namespace Phoenix {
 		for (unsigned int i = 0; i < m_pScene->mNumMaterials; ++i)
 			m_materials[i].Load(m_pScene->mMaterials[i], m_pScene, directory, filename);
 
-		// Get transformation matrix for nodes (vertices relative to bones)
-		m_matGlobalInverseTransform = mat4_cast(m_pScene->mRootNode->mTransformation);
-		m_matGlobalInverseTransform = glm::inverse(m_matGlobalInverseTransform);
 		// process ASSIMP's root node recursively
 		processNode(m_pScene->mRootNode, m_pScene, glm::mat4(1.0f));
 
@@ -244,6 +308,10 @@ namespace Phoenix {
 
 		// COmpute the stats of the Model
 		getStats();
+
+		// Place cameras and bones in the rest pose
+		updatePose(nullptr, 0.0f);
+		computeSkinnedBounds();
 
 		return true;
 	}
@@ -256,28 +324,29 @@ namespace Phoenix {
 		{
 			aiCamera* aiCam = m_pScene->mCameras[i];
 
-			const glm::vec3 cam_pos = vec3_cast(aiCam->mPosition);
-			const glm::vec3 cam_lookAt = vec3_cast(aiCam->mLookAt);	// Direction the camera looks at
-			const glm::vec3 cam_up = vec3_cast(aiCam->mUp);
+			// Position, direction and up are relative to the node named like the camera
+			CameraSource source;
+			source.node = scene->mRootNode->FindNode(aiCam->mName);
+			source.position = vec3_cast(aiCam->mPosition);
+			source.lookAt = vec3_cast(aiCam->mLookAt);	// Direction the camera looks at
+			source.up = vec3_cast(aiCam->mUp);
 
 			// Build the view matrix ourselves instead of using aiCamera::GetCameraMatrix: Assimp
-			// stores the look direction as the +Z axis, while OpenGL (and the animated camera path
-			// in ReadNodeHeirarchy, which uses the inverse of the node transform) looks down -Z.
-			// Using the Assimp matrix directly would make the camera face backwards.
-			Camera* cam = new CameraRawMatrix(glm::lookAt(cam_pos, cam_pos + cam_lookAt, cam_up));
+			// stores the look direction as the +Z axis, while OpenGL looks down -Z.
+			Camera* cam = new CameraRawMatrix(cameraViewMatrix(glm::mat4(1.0f), source.position, source.lookAt, source.up));
 			cam->TypeStr = aiCam->mName.C_Str();
 
-			// Assimp reports the *half* horizontal field of view, while the engine stores the
-			// full vertical one (in degrees), as expected by glm::perspective
+			// Assimp importers report the full horizontal field of view, while the engine stores
+			// the full vertical one (in degrees), as expected by glm::perspective
 			if (aiCam->mHorizontalFOV > 0.0f) {
-				const float halfFovH = aiCam->mHorizontalFOV;
-				const float halfFovV = (aiCam->mAspect > 0.0f)
-					? glm::atan(glm::tan(halfFovH) / aiCam->mAspect)
-					: halfFovH;
-				cam->setFov(glm::degrees(2.0f * halfFovV));
+				const float aspect = aiCam->mAspect > 0.0f ? aiCam->mAspect : 1.0f;
+				cam->setFov(glm::degrees(2.0f * glm::atan(glm::tan(aiCam->mHorizontalFOV * 0.5f) / aspect)));
 			}
+			if (aiCam->mClipPlaneNear > 0.0f && aiCam->mClipPlaneFar > aiCam->mClipPlaneNear)
+				cam->setFrustum(aiCam->mClipPlaneNear, aiCam->mClipPlaneFar);
 
 			m_camera.emplace_back(cam);
+			m_cameraSources.emplace_back(source);
 		}
 	}
 
@@ -316,6 +385,7 @@ namespace Phoenix {
 			aiMesh* mesh = scene->mMeshes[node->mMeshes[i]];
 			Logger::info(LogLevel::low, "Reading node name: {}", node->mName.data);
 			meshes.emplace_back(processMesh(node->mName.data, mesh, nodeGlobalTransform));
+			m_meshNodes.emplace_back(node);
 		}
 		// after we've processed all of the meshes (if any) we then recursively process each of the children nodes
 		for (unsigned int i = 0; i < node->mNumChildren; i++)
@@ -457,47 +527,13 @@ namespace Phoenix {
 			);
 	}
 
-	/////////////// Bones calculations
-	// TODO: Do a Bones Class, with all this calculations
-	void Model::boneTransform(float timeInSeconds)
-	{
-		// Without a valid duration the fmod below is a division by zero and yields NaN,
-		// which would propagate into every bone transformation
-		if (m_animDuration <= 0.0) {
-			// Called once per frame, so report each offending animation only once
-			if (m_lastInvalidAnimDuration != m_currentAnimation) {
-				m_lastInvalidAnimDuration = m_currentAnimation;
-				Logger::error("The animation number [{}] of the file [{}] has no valid duration, bone transformations will not be computed", m_currentAnimation, filename);
-			}
-			return;
-		}
-
-		float TicksPerSecond = (float)(m_pScene->mAnimations[m_currentAnimation]->mTicksPerSecond != 0 ?
-			m_pScene->mAnimations[m_currentAnimation]->mTicksPerSecond : 25.0f);
-		float TimeInTicks = timeInSeconds * TicksPerSecond;
-		float AnimationTime = (float)fmod(TimeInTicks, m_animDuration);
-		// fmod keeps the sign of the dividend, and the time comes from a script expression
-		// that is not guaranteed to be positive, so wrap it back into [0, m_animDuration)
-		if (AnimationTime < 0.0f)
-			AnimationTime += (float)m_animDuration;
-
-		ReadNodeHeirarchy(AnimationTime, m_pScene->mRootNode, glm::mat4(1.0f));
-
-		// TODO: There should be anothr way to do this, although it works :)
-		for (auto const& bone : m_boneInfoMap) {
-			m_boneTransforms[bone.second.id] = bone.second.FinalTransformation;
-		}
-	}
-
-	void Model::ReadNodeHeirarchy(float AnimationTime, const aiNode* pNode, const glm::mat4& ParentTransform)
+	void Model::ReadNodeHeirarchy(const aiAnimation* pAnimation, float AnimationTime, const aiNode* pNode, const glm::mat4& ParentTransform)
 	{
 		std::string NodeName(pNode->mName.data);
 
-		const aiAnimation* pAnimation = m_pScene->mAnimations[m_currentAnimation];
-
 		glm::mat4 NodeTransformation = mat4_cast(pNode->mTransformation);
 
-		const aiNodeAnim* pNodeAnim = FindNodeAnim(pAnimation, NodeName);
+		const aiNodeAnim* pNodeAnim = pAnimation ? FindNodeAnim(pAnimation, NodeName) : nullptr;
 
 		if (pNodeAnim) {
 			// Interpolate scaling and generate scaling transformation matrix
@@ -532,27 +568,36 @@ namespace Phoenix {
 		glm::mat4 GlobalTransformation = ParentTransform * NodeTransformation;
 
 
-		// Store the animated node transform of the corresponding mesh.
+		// Store the node transform of the corresponding meshes.
 		// This is an assignment, not an accumulation: the result must stay independent of
 		// m_matBaseModel so a single precalculation can serve every draw of this model.
-		for (unsigned int i = 0; i < m_statNumMeshes; i++) {
-			if (NodeName == meshes[i]->m_nodeName) {
-				meshes[i]->m_matNodeAnimated = m_matGlobalInverseTransform * GlobalTransformation;
-			}
+		// Nodes are matched by address because several nodes may share a name.
+		for (size_t i = 0; i < m_meshNodes.size(); i++) {
+			if (m_meshNodes[i] == pNode)
+				meshes[i]->m_matNodeAnimated = GlobalTransformation;
 		}
 
-		for (unsigned int i = 0; i < m_pScene->mNumCameras; i++) {
-			if (NodeName == m_camera[i]->TypeStr) {
-				m_camera[i]->setViewMatrix (glm::inverse(GlobalTransformation));
-			}
+		for (size_t i = 0; i < m_cameraSources.size(); i++) {
+			const CameraSource& source = m_cameraSources[i];
+			if (source.node == pNode)
+				m_camera[i]->setViewMatrix(cameraViewMatrix(GlobalTransformation, source.position, source.lookAt, source.up));
 		}
 
-		if (m_boneInfoMap.find(NodeName) != m_boneInfoMap.end()) {
-			m_boneInfoMap[NodeName].FinalTransformation = m_matGlobalInverseTransform * GlobalTransformation * m_boneInfoMap[NodeName].BoneOffset;
-		}
+		// Bones go from mesh space to model space, so skinned meshes need no node transform
+		const auto bone = m_boneInfoMap.find(NodeName);
+		if (bone != m_boneInfoMap.end())
+			bone->second.FinalTransformation = GlobalTransformation * bone->second.BoneOffset;
 
 		for (unsigned int i = 0; i < pNode->mNumChildren; i++) {
-			ReadNodeHeirarchy(AnimationTime, pNode->mChildren[i], GlobalTransformation);
+			ReadNodeHeirarchy(pAnimation, AnimationTime, pNode->mChildren[i], GlobalTransformation);
+		}
+	}
+
+	void Model::computeSkinnedBounds()
+	{
+		for (auto& mesh : meshes) {
+			if (mesh->isSkinned())
+				mesh->computeBounds(m_boneTransforms);
 		}
 	}
 

@@ -134,6 +134,16 @@ namespace Phoenix {
 	}
 
 
+	int FboManager::getDepthTextureID(uint32_t index)
+	{
+		return index < fbo.size() ? static_cast<int>(fbo[index]->getDepthTexture()) : -1;
+	}
+
+	int FboManager::getMipmappedTextureID(uint32_t index, uint32_t attachment)
+	{
+		return index < fbo.size() ? static_cast<int>(fbo[index]->getMipmappedTexture(attachment)) : -1;
+	}
+
 	int FboManager::getFormat(std::string const& name) {
 		for (int i = 0; i < FboFormat.size(); i++) {
 			if (name == FboFormat[i].name) {

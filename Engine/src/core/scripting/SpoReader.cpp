@@ -64,6 +64,7 @@ namespace Phoenix {
 				{"sound",					SectionVar::TYPE_BOOL,			&DEMO->m_sound				},
 				{"demo_start",				SectionVar::TYPE_FLOAT,			&DEMO->m_demoStartTime		},
 				{"demo_end",				SectionVar::TYPE_FLOAT,			&DEMO->m_demoEndTime		},
+				{"demo_bpm",				SectionVar::TYPE_FLOAT,			&DEMO->m_demoBpm			},
 				{"slave",					SectionVar::TYPE_BOOL,			&DEMO->m_slaveMode			},
 				{"log_detail",				SectionVar::TYPE_INT,			&DEMO->m_logLevel			},
 

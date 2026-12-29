@@ -45,7 +45,11 @@ namespace Phoenix {
 			// upload it again
 			if (m_forceLoad) {
 				spNewShader = m_shader[shad_id];
-				loaded = spNewShader->load(path, feedbackVaryings);
+				if (!spNewShader->load(path, feedbackVaryings)) {
+					++m_failedReloads;
+					Logger::error("Shader '{}' not reloaded, the last valid program is kept", path);
+				}
+				loaded = true;
 			}
 			else {
 				spNewShader = spShader;

@@ -19,8 +19,6 @@ namespace Phoenix {
 	private:
 		uint32_t	m_uiFboNum = 0;			// Fbo to use (must have 2 color attachments!)
 		uint32_t	m_uiFPSScale = 0;		// Scale FPS's
-		GLuint		m_uiBufferColor = 0;	// Attcahment 0 of our FBO
-		GLuint		m_uiBufferVelocity = 0;	// Attachment 1 of our FBO
 		SP_Shader	m_pShader;				// Motionblur Shader to apply
 		ShaderVars*	m_pVars = nullptr;		// Shader variables
 	};
@@ -61,6 +59,12 @@ namespace Phoenix {
 		if (m_uiFPSScale == 0)
 			m_uiFPSScale = 1;
 
+		// Attachment 0 has the color and attachment 1 the velocity
+		if (m_uiFboNum >= m_demo.m_fboManager.fbo.size() || m_demo.m_fboManager.fbo[m_uiFboNum]->numAttachments < 2) {
+			Logger::error("EfxMotionBlur [{}]: The fbo specified [{}] does not exist or has less than 2 attachments", identifier, m_uiFboNum);
+			return false;
+		}
+
 		m_pShader = m_demo.m_shaderManager.addShader(m_demo.m_dataFolder + shaderBlock[0]->filename);
 		if (!m_pShader)
 			return false;
@@ -77,12 +81,6 @@ namespace Phoenix {
 
 		// Validate and set shader variables
 		m_pVars->validateAndSetValues();
-		m_pShader->setValue("scene", 0);		// The scene is in the Tex unit 0
-		m_pShader->setValue("velocity", 1);		// The velocity is in the Tex unit 1
-
-		// Store the buffers of our FBO (we assume that in Attachment 0 we have the color and in Attachment 1 we have the brights)
-		m_uiBufferColor = m_demo.m_fboManager.fbo[m_uiFboNum]->m_colorAttachment[0];
-		m_uiBufferVelocity = m_demo.m_fboManager.fbo[m_uiFboNum]->m_colorAttachment[1];
 
 		return !DEMO_checkGLError();
 	}
@@ -108,9 +106,12 @@ namespace Phoenix {
 			// Set new shader variables values
 			m_pShader->setValue("uVelocityScale", m_demo.m_fps / m_uiFPSScale); //uVelocityScale = currentFps / targetFps;
 			m_pVars->setValues();
+			m_pShader->setValue("scene", 0);		// The scene is in the Tex unit 0
+			m_pShader->setValue("velocity", 1);		// The velocity is in the Tex unit 1
 
-			glBindTextureUnit(0, m_uiBufferColor);
-			glBindTextureUnit(1, m_uiBufferVelocity);
+			// Requested each frame: the FBOs are recreated when the graphics settings change
+			glBindTextureUnit(0, m_demo.m_fboManager.getOpenGLTextureID(m_uiFboNum, 0));
+			glBindTextureUnit(1, m_demo.m_fboManager.getOpenGLTextureID(m_uiFboNum, 1));
 			m_demo.m_pRes->drawQuadFS();
 		}
 		// End evaluating blending and set render states back

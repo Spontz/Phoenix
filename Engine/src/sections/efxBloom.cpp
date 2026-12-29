@@ -104,7 +104,6 @@ namespace Phoenix {
 			}
 			// Validate ans set Bloom shader variables
 			m_pBlurVars->validateAndSetValues();
-			m_pShaderBlur->setValue("image", 0);	// The image is in the texture unit 0
 		}
 		
 		// Configure Bloom shader (variables are for this shader)
@@ -118,8 +117,6 @@ namespace Phoenix {
 			}
 			// Validate ans set Bloom shader variables
 			m_pBloomVars->validateAndSetValues();
-			m_pShaderBloom->setValue("scene", 0);		// The scene is in the Tex unit 0
-			m_pShaderBloom->setValue("bloomBlur", 1);	// The bloom blur is in the Tex unit 1
 		}
 		
 		
@@ -152,6 +149,7 @@ namespace Phoenix {
 			m_pShaderBlur->use();
 			// Set new shader variables values
 			m_pBlurVars->setValues();
+			m_pShaderBlur->setValue("image", 0);	// The image is in the texture unit 0
 
 			// Prevent negative Blurs
 			if (m_fBlurAmount < 0)
@@ -183,6 +181,8 @@ namespace Phoenix {
 			m_pShaderBloom->use();
 			// Set new shader variables values
 			m_pBloomVars->setValues();
+			m_pShaderBloom->setValue("scene", 0);		// The scene is in the Tex unit 0
+			m_pShaderBloom->setValue("bloomBlur", 1);	// The bloom blur is in the Tex unit 1
 
 			// Tex unit 0: scene
 			m_demo.m_fboManager.fbo[m_uiFboNum]->bind_tex(0);

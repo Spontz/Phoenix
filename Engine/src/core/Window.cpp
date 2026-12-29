@@ -359,6 +359,9 @@ namespace Phoenix
 			glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
 			glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE); // TODO: Needed?
 			glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); // TODO: Needed?
+			// Multisampling (aka anti-aliasing) must be requested before creating the window
+			if (m_Data.WindowProperties.Multisampling)
+				glfwWindowHint(GLFW_SAMPLES, 4); // This does mean that the size of all the buffers is increased by 4
 
 			m_GLFWindow = glfwCreateWindow(
 				(int)m_Data.WindowProperties.Width,
@@ -383,10 +386,7 @@ namespace Phoenix
 
 		// Enable multisampling (aka anti-aliasing)
 		if (m_Data.WindowProperties.Multisampling)
-		{
-			glfwWindowHint(GLFW_SAMPLES, 4); // This does mean that the size of all the buffers is increased by 4
 			glEnable(GL_MULTISAMPLE);
-		}
 
 		// Set window icon
 		GLFWimage images[1];

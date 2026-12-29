@@ -457,7 +457,31 @@ namespace Phoenix {
 		glPixelStorei(GL_PACK_ALIGNMENT, 1);
 		glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
 		glReadBuffer(static_cast<GLenum>(readBuffer));
+
+		// A multisampled framebuffer cannot be read directly, it has to be resolved first
+		GLint samples = 0;
+		glGetNamedFramebufferParameteriv(framebuffer, GL_SAMPLES, &samples);
+		GLuint resolveFramebuffer = 0;
+		GLuint resolveColor = 0;
+		if (samples > 0) {
+			const GLint right = viewport.x + frame.sourceWidth;
+			const GLint top = viewport.y + frame.sourceHeight;
+			glCreateRenderbuffers(1, &resolveColor);
+			glNamedRenderbufferStorage(resolveColor, GL_RGBA8, right, top);
+			glCreateFramebuffers(1, &resolveFramebuffer);
+			glNamedFramebufferRenderbuffer(resolveFramebuffer, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, resolveColor);
+			glBlitNamedFramebuffer(framebuffer, resolveFramebuffer, viewport.x, viewport.y, right, top,
+				viewport.x, viewport.y, right, top, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+			glBindFramebuffer(GL_READ_FRAMEBUFFER, resolveFramebuffer);
+		}
+
 		glReadPixels(viewport.x, viewport.y, frame.sourceWidth, frame.sourceHeight, GL_RGB, GL_UNSIGNED_BYTE, frame.pixels.data());
+
+		if (samples > 0) {
+			glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
+			glDeleteFramebuffers(1, &resolveFramebuffer);
+			glDeleteRenderbuffers(1, &resolveColor);
+		}
 
 		{
 			std::lock_guard<std::mutex> lock(m_queueMutex);

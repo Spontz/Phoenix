@@ -44,7 +44,7 @@ namespace Phoenix {
 		m_matModel(glm::mat4(1.0f)),
 		m_matPrevModel(glm::mat4(1.0f)),
 		m_matNodeGlobal(nodeGlobalTransform),
-		m_matNodeAnimated(glm::mat4(1.0f)),
+		m_matNodeAnimated(nodeGlobalTransform),
 		m_nodeName(std::move(nodeName)),
 		m_pMesh(pMesh),
 		m_vertices(std::move(vertices)),
@@ -55,6 +55,42 @@ namespace Phoenix {
 	{
 		// now that we have all the required data, set the vertex buffers and its attribute pointers.
 		setupMesh();
+		computeBounds({});
+	}
+
+	bool Mesh::isSkinned() const
+	{
+		return m_pMesh && m_pMesh->mNumBones > 0;
+	}
+
+	void Mesh::computeBounds(const std::vector<glm::mat4>& bones)
+	{
+		if (m_vertices.empty())
+			return;
+
+		glm::vec3 boundsMin(std::numeric_limits<float>::max());
+		glm::vec3 boundsMax(std::numeric_limits<float>::lowest());
+
+		for (const auto& vertex : m_vertices) {
+			glm::vec4 position(vertex.Position, 1.0f);
+			if (!bones.empty()) {
+				glm::mat4 skin(0.0f);
+				float totalWeight = 0.0f;
+				for (uint32_t i = 0; i < NUM_BONES_PER_VERTEX; ++i) {
+					if (vertex.Bone.Weights[i] > 0.0f && vertex.Bone.IDs[i] < bones.size()) {
+						skin += bones[vertex.Bone.IDs[i]] * vertex.Bone.Weights[i];
+						totalWeight += vertex.Bone.Weights[i];
+					}
+				}
+				if (totalWeight > 0.0f)
+					position = skin * position;
+			}
+			boundsMin = glm::min(boundsMin, glm::vec3(position));
+			boundsMax = glm::max(boundsMax, glm::vec3(position));
+		}
+
+		m_boundsMin = boundsMin;
+		m_boundsMax = boundsMax;
 	}
 
 
@@ -138,18 +174,54 @@ namespace Phoenix {
 		shader->setValue("Mat_Ks", m_material.colSpecular);
 		shader->setValue("Mat_KsStrenght", m_material.strenghtSpecular);
 		shader->setValue("Mat_Kd", m_material.colDiffuse);
+		shader->setValue("metallicFactor", m_material.metallicFactor);
+		shader->setValue("roughnessFactor", m_material.roughnessFactor);
+		shader->setValue("transmissionFactor", m_material.transmissionFactor);
+		shader->setValue("materialOpacity", m_material.opacity);
+		shader->setValue("emissiveFactor", m_material.colEmissive);
 
 		// Send textures
-		unsigned int numTextures = static_cast<unsigned int>(m_material.textures.size());
 		GLint texUnit = startTexUnit;
-		for (unsigned int i = 0; i < numTextures; i++)
-		{
-			if (!(m_material.textures[i].tex))	// Avoid illegal access
-				return;
-			texUnit = startTexUnit + i;			// TODO: Check that texUnit is not greater than max TexUnits supported (normally, 32)
-			shader->setValue(m_material.textures[i].shaderName, texUnit);
-			m_material.textures[i].tex->bind(texUnit);
+		for (const auto& texture : m_material.textures) {
+			if (!texture.tex)	// Avoid illegal access
+				continue;
+			shader->setValue(texture.shaderName, texUnit);	// TODO: Check that texUnit is not greater than max TexUnits supported (normally, 32)
+			texture.tex->bind(texUnit);
+			++texUnit;
 		}
+
+		// Uniforms keep their value between draws, so the maps this material lacks must not keep
+		// pointing to a texture of the previous mesh
+		const GLint emptyUnit = texUnit;
+		glActiveTexture(GL_TEXTURE0 + emptyUnit);
+		glBindTexture(GL_TEXTURE_2D, 0);
+		glActiveTexture(GL_TEXTURE0);
+		for (const auto& name : shader->getSampler2DNames()) {
+			if (!Material::isSlotName(name) || hasTexture(name))
+				continue;
+			const auto userUnit = shader->getUserSamplerUnit(name);
+			shader->setValue(name, userUnit ? *userUnit : emptyUnit);
+		}
+
+		// A map is available if the material has it, or the script has assigned one
+		const auto isAvailable = [this, &shader](const std::string& name) {
+			return hasTexture(name) || shader->getUserSamplerUnit(name).has_value();
+		};
+		const bool hasPbrTextures = isAvailable("texture_metalness1") || isAvailable("texture_roughness1");
+		shader->setValue("hasDiffuseTexture", static_cast<GLint>(isAvailable("texture_diffuse1")));
+		shader->setValue("hasNormalMap", static_cast<GLint>(isAvailable("texture_normal1")));
+		shader->setValue("hasEmissiveTexture", static_cast<GLint>(isAvailable("texture_emissive1")));
+		shader->setValue("hasSpecularMap", static_cast<GLint>(isAvailable("texture_specular1")));
+		shader->setValue("hasHeightMap", static_cast<GLint>(isAvailable("texture_height1")));
+		shader->setValue("hasPbrTextures", static_cast<GLint>(hasPbrTextures));
+		shader->setValue("hasPbrWorkflow", static_cast<GLint>(hasPbrTextures || m_material.hasPbrFactors));
+	}
+
+	bool Mesh::hasTexture(std::string_view shaderName) const
+	{
+		return std::any_of(m_material.textures.begin(), m_material.textures.end(), [shaderName](const textureStack& texture) {
+			return texture.tex && texture.shaderName == shaderName;
+		});
 	}
 
 	// render the mesh

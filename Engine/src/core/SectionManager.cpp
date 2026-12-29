@@ -373,7 +373,7 @@ namespace Phoenix {
 	std::ostream& operator<<(std::ostream& os, SectionType type)
 	{
 		const auto pSectionInfo = getSectionInfo(type);
-		os << pSectionInfo ? pSectionInfo->m_id : "SectionType::NOT_FOUND";
+		os << (pSectionInfo ? pSectionInfo->m_id : "SectionType::NOT_FOUND");
 		return os;
 	}
 

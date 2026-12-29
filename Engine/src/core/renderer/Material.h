@@ -40,6 +40,10 @@ namespace Phoenix {
 			std::string_view modelFilename
 		);
 
+		// Whether the name is a sampler the engine assigns from materials: "texture_<type>N", with N >= 1.
+		// Other names are left alone, existing shaders rely on them sampling the texture unit 0.
+		static bool isSlotName(std::string_view name);
+
 	private:
 		std::vector<textureStack> loadTextures(aiTextureType type, std::string_view typeName);
 		TextureStorageType getTextureStorageType(aiTextureType textureType) const;
@@ -51,6 +55,13 @@ namespace Phoenix {
 		glm::vec3					colSpecular;
 		glm::vec3					colAmbient;
 		float						strenghtSpecular;
+		// glTF PBR values
+		glm::vec3					colEmissive = glm::vec3(0.0f);
+		float						metallicFactor = 1.0f;
+		float						roughnessFactor = 1.0f;
+		float						transmissionFactor = 0.0f;
+		float						opacity = 1.0f;
+		bool						hasPbrFactors = false;	// The file declares a metallic or roughness factor
 
 	private:
 		const aiMaterial*			m_pMaterial;

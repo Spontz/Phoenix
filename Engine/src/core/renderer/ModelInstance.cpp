@@ -84,7 +84,17 @@ namespace Phoenix {
 		// Send the Bones info to the Shader (gBones uniform), computed during PreCalc
 		m_pModel->uploadBoneTransforms(shader);
 
+		const bool gpuSkinned = shader->getUniformLocation("gBones") != -1;
+		if (m_matricesDirty || m_uploadedPoseVersion != m_pModel->getPoseVersion() || m_uploadedGpuSkinned != gpuSkinned)
+			uploadMatrices(gpuSkinned);
+
 		for (const auto& spMesh : m_pModel->meshes) {
+			const glm::mat4 meshTransform = m_pModel->getMeshTransform(*spMesh, gpuSkinned);
+			for (uint32_t i = 0; i < m_amount; ++i) {
+				DEMO->m_cameraManager.m_sceneView.add(m_pModel->m_matProjection, m_pModel->m_matView,
+					m_pModelMatrix[i] * meshTransform, spMesh->m_boundsMin, spMesh->m_boundsMax);
+			}
+
 			spMesh->setMaterialShaderVars(shader, startTexUnit);
 
 			// draw mesh
@@ -108,25 +118,28 @@ namespace Phoenix {
 
 	void ModelInstance::updateMatrices()
 	{
+		// The upload needs to know if the shader applies the bones, so it happens in drawInstanced()
+		m_matricesDirty = true;
+	}
+
+	void ModelInstance::uploadMatrices(bool gpuSkinned)
+	{
+		std::vector<glm::mat4> finalInstanceMatrices(m_amount);
 		for (const auto& spMesh : m_pModel->meshes)
 		{
-			std::vector<glm::mat4> finalInstanceMatrices;
-			const glm::mat4 meshNodeTransform = spMesh->m_matNodeGlobal;
-
-			if (!m_pModel->playAnimation) {
-				finalInstanceMatrices.resize(m_amount);
-				for (uint32_t i = 0; i < m_amount; ++i)
-					finalInstanceMatrices[i] = m_pModelMatrix[i] * meshNodeTransform;
-			}
+			const glm::mat4 meshTransform = m_pModel->getMeshTransform(*spMesh, gpuSkinned);
+			for (uint32_t i = 0; i < m_amount; ++i)
+				finalInstanceMatrices[i] = m_pModelMatrix[i] * meshTransform;
 
 			// Update matrices buffers to GPU
 			const auto& VBs = spMesh->m_VertexArray->getVertexBuffers();
-			if (!m_pModel->playAnimation)
-				VBs[m_vBufferMM_ID]->SetData(finalInstanceMatrices.data(), m_amount * sizeof(glm::mat4));
-			else
-				VBs[m_vBufferMM_ID]->SetData(&m_pModelMatrix[0], m_amount * sizeof(glm::mat4));
+			VBs[m_vBufferMM_ID]->SetData(finalInstanceMatrices.data(), m_amount * sizeof(glm::mat4));
 			VBs[m_vBufferMM_ID]->Unbind();
 		}
+
+		m_matricesDirty = false;
+		m_uploadedPoseVersion = m_pModel->getPoseVersion();
+		m_uploadedGpuSkinned = gpuSkinned;
 	}
 
 }

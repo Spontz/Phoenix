@@ -90,8 +90,6 @@ namespace Phoenix {
 
 		// Configure shader
 		m_spShader->use();
-		m_spShader->setValue("sourceImage", 0);	// The source image will be in the texture unit 0
-		m_spShader->setValue("accumImage", 1);	// The accumulated image will be in the texture unit 1
 
 		m_pVars = new ShaderVars(this, m_spShader);
 
@@ -144,6 +142,8 @@ namespace Phoenix {
 				m_spShader->setValue("sourceInfluence", m_fSourceInfluence * (deltaTime / fps));
 				m_spShader->setValue("accumInfluence", 1 - (m_fAccumInfluence * (deltaTime / fps)));
 				m_pVars->setValues();
+				m_spShader->setValue("sourceImage", 0);	// The source image will be in the texture unit 0
+				m_spShader->setValue("accumImage", 1);	// The accumulated image will be in the texture unit 1
 
 				// Set the screen fbo in texture unit 0
 				m_demo.m_fboManager.bind_tex(m_uiFboNum, 0);

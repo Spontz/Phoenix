@@ -268,12 +268,11 @@ namespace Phoenix {
 		if (m_bUpdateFormulas)
 			updateMatrices(false);
 
-		if (modelExprCamera)
-			m_demo.m_cameraManager.setActiveCamera(previousExprCamera);
-
-		// view/projection transformations
+		// view/projection transformations (still with the model camera active, if any)
 		glm::mat4 projection = m_demo.m_cameraManager.getActiveProjection();
 		glm::mat4 view = m_demo.m_cameraManager.getActiveView();
+		if (modelExprCamera)
+			m_demo.m_cameraManager.setActiveCamera(previousExprCamera);
 		m_pShader->setValue("projection", projection);	// TODO: Should we send the projection/view matrices here?
 		m_pShader->setValue("view", view);
 
@@ -304,7 +303,7 @@ namespace Phoenix {
 				// For MotionBlur, we send the previous model matrix
 				m_pShader->setValue("prev_model", m_pmPrevModel[instance]);
 
-				model->Draw(m_pShader, static_cast<uint32_t>(m_pVars->sampler2D.size()));
+				model->Draw(m_pShader, static_cast<uint32_t>(m_pVars->textureUnitCount()));
 
 				instance++;
 				m_fCurrInsID = (float)instance;

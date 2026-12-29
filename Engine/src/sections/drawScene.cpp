@@ -225,7 +225,7 @@ namespace Phoenix {
 		if (modelExprCamera)
 			m_demo.m_cameraManager.setActiveCamera(previousExprCamera);
 
-		m_pModel->Draw(m_pShader, static_cast<uint32_t>(m_pVars->sampler2D.size()));
+		m_pModel->Draw(m_pShader, static_cast<uint32_t>(m_pVars->textureUnitCount()));
 
 		glUseProgram(0);
 

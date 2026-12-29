@@ -8,9 +8,9 @@
 namespace Phoenix {
 
 	Light::Light(std::string name, LightType lightType, glm::vec3 position) {
-		name = name;
-		lightType = lightType;
-		position = position;
+		this->name = name;
+		this->lightType = lightType;
+		this->position = position;
 		direction = glm::vec3(0, 0, 0);	// Looking at center by default
 
 		initColorValues();

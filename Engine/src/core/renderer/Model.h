@@ -56,6 +56,13 @@ namespace Phoenix {
 		void setAnimation(unsigned int a);
 		void setCamera(unsigned int c);
 
+		// Incremented every time the node hierarchy is evaluated, so cached copies of the pose can be refreshed
+		uint32_t getPoseVersion() const { return m_poseVersion; }
+
+		// Transform to apply to a mesh, on top of the base model matrix. Skinned meshes drawn with a
+		// shader that uses "gBones" must not get the node transform: the bones already contain it.
+		glm::mat4 getMeshTransform(const Mesh& mesh, bool gpuSkinned) const;
+
 		// Camera resolved by the last PreCalc() call
 		const ModelCameraState& getModelCamera() const { return m_modelCamera; }
 		Camera* getSelectedCamera() const;
@@ -74,12 +81,17 @@ namespace Phoenix {
 		// Process the scene cameras
 		void processCameras(const aiScene* scene);
 
+		// Bounds of the skinned meshes in the rest pose
+		void computeSkinnedBounds();
+
 		// Capture the state of the currently selected model camera
 		void resolveModelCamera();
 
 		// Bones Calculations
 	private:
-		void boneTransform(float timeInSeconds);
+		bool isAnimationPlayable();
+		// Evaluates the node hierarchy: mesh transforms, bones and cameras. A null animation gives the rest pose.
+		void updatePose(const aiAnimation* pAnimation, float animationTime);
 		// Bones Transformations
 		void CalcInterpolatedScaling(aiVector3D& Out, float AnimationTime, const aiNodeAnim* pNodeAnim);
 		void CalcInterpolatedRotation(aiQuaternion& Out, float AnimationTime, const aiNodeAnim* pNodeAnim);
@@ -88,7 +100,7 @@ namespace Phoenix {
 		unsigned int FindRotation(float AnimationTime, const aiNodeAnim* pNodeAnim);
 		unsigned int FindPosition(float AnimationTime, const aiNodeAnim* pNodeAnim);
 		const aiNodeAnim* FindNodeAnim(const aiAnimation* pAnimation, const std::string NodeName);
-		void ReadNodeHeirarchy(float AnimationTime, const aiNode* pNode, const glm::mat4& ParentTransform);
+		void ReadNodeHeirarchy(const aiAnimation* pAnimation, float AnimationTime, const aiNode* pNode, const glm::mat4& ParentTransform);
 
 	public:
 		std::vector<SP_Mesh>	meshes;
@@ -122,7 +134,19 @@ namespace Phoenix {
 		Assimp::Importer		m_Importer;
 		const aiScene*			m_pScene;
 		std::vector<Material>	m_materials;
-		glm::mat4				m_matGlobalInverseTransform;// Global transformation matrix for nodes (vertices relative to bones)
+
+		// Camera as authored in the file, relative to the node that carries it
+		struct CameraSource {
+			const aiNode*	node = nullptr;
+			glm::vec3		position = glm::vec3(0.0f);
+			glm::vec3		lookAt = glm::vec3(0.0f, 0.0f, -1.0f);
+			glm::vec3		up = glm::vec3(0.0f, 1.0f, 0.0f);
+		};
+		std::vector<CameraSource>		m_cameraSources;		// Parallel to m_camera
+		std::vector<const aiNode*>		m_meshNodes;			// Parallel to meshes
+		bool							m_poseIsAnimated = false;
+		uint32_t						m_poseVersion = 0;
+
 		// Bones info
 		std::map<std::string, BoneInfo>		m_boneInfoMap;				// maps a bone name to its information
 		std::vector<glm::mat4>				m_boneTransforms;			// Bone transformations

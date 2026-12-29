@@ -50,10 +50,17 @@ namespace Phoenix {
 		// evaluating their expressions.
 		// Must be called before drawInstanced() on every frame the instances are rendered.
 		void PreCalc(float currentTime);
-		// Uploads the per-instance model matrices to the GPU
+		// Marks the per-instance model matrices as changed, they are uploaded on the next draw
 		void updateMatrices();
 		void drawInstanced(SP_Shader shader, uint32_t startTexUnit = 0);
 		void copyMatrices(int instance);
+
+	private:
+		void uploadMatrices(bool gpuSkinned);
+
+		bool		m_matricesDirty = true;
+		bool		m_uploadedGpuSkinned = false;
+		uint32_t	m_uploadedPoseVersion = 0;
 	};
 
 }

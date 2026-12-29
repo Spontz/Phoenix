@@ -213,6 +213,9 @@ namespace Phoenix {
 		uint32_t m_streamFramebufferWidth;
 		uint32_t m_streamFramebufferHeight;
 
+		float m_beatPhase = 0.0f;	// Phase of the musical beat given by demo_bpm, from 0 to 1 ("beat" is audio detection)
+		float m_demoBpm = 120.0f;
+
 		// Frame time stats
 		float m_demoRunTime;		// seconds ellapsed since 0.0 <- demo init
 		float m_beforeFrameTime;	// time before render the actual frame
