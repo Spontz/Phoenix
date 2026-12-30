@@ -32,7 +32,8 @@ void main() {
     vec4 position = skin * vec4(aPos, 1.0);
     mat3 basis = mat3(model) * mat3(skin);
     // Cofactor matrix: keeps normals correct with non-uniform scale
-    vNormal = mat3(cross(basis[1], basis[2]), cross(basis[2], basis[0]), cross(basis[0], basis[1])) * aNormal;
+    vNormal = mat3(cross(basis[1], basis[2]), cross(basis[2], basis[0]), cross(basis[0], basis[1])) * aNormal
+        * sign(determinant(basis));  // keeps normals outwards on mirrored (negative) scales
     vWorldPos = vec3(model * position);
     vUv = aTexCoords;
     gl_Position = MVP * position;

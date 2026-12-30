@@ -33,6 +33,25 @@ namespace Phoenix {
 		//assert(0);
 	}
 
+	TransparentPass::TransparentPass()
+		:
+		m_enableBlend(glIsEnabled(GL_BLEND) == GL_FALSE)
+	{
+		if (m_enableBlend) {
+			glEnablei(GL_BLEND, 0);
+			glBlendFunci(0, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		}
+		glGetBooleanv(GL_DEPTH_WRITEMASK, &m_depthMask);
+		glDepthMask(GL_FALSE);
+	}
+
+	TransparentPass::~TransparentPass()
+	{
+		if (m_enableBlend)
+			glDisablei(GL_BLEND, 0);
+		glDepthMask(m_depthMask);
+	}
+
 	Mesh::Mesh(
 		std::string nodeName
 		, const aiMesh* pMesh,

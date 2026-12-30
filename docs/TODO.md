@@ -23,8 +23,8 @@ To test a fix, use `Launcher_WD/data_templates_test` (its README lists what runs
 | 12 | Low | Extra image and FBO particles are not drawn | Code |
 | 13 | Low | Fixed color function in `drawVolumeImage` | Code |
 | 14 | Low | Color of the `legacy` PBR shaders | Code |
-| 15 | Low | Normals with non-uniform scale in other shaders | Code |
-| 16-18 | - | Faults of the same kind in the Shader Editor | Code |
+| 16-18, 20 | - | Faults of the same kind in the Shader Editor | Code |
+| 21 | Low | The shininess of OBJ files is ignored | Seen |
 
 ---
 
@@ -136,13 +136,13 @@ To test a fix, use `Launcher_WD/data_templates_test` (its README lists what runs
 
 **Proposed fix.** Convert the texture to linear and add a `lightIntensity` at the same time, as in `model_mega_material`. Converting alone leaves them too dark (tried and reverted).
 
-### 15. Normals with non-uniform scale in other shaders
+### 21. The shininess of OBJ files is ignored
 
-**Where it was seen.** While fixing `toon`, `rim` and `debug_normals`.
+**Where it was seen.** While aligning the material values with the Shader Editor. OBJ, DAE and FBX files often declare a shininess (`Ns`), but `model_mega_material` draws them without highlight.
 
-**Cause.** Several `legacy` shaders, `model_debug_skinning` and `model_debug_playback` use `mat3(model)` for the normals.
+**Cause.** [Material.cpp](../Engine/src/core/renderer/Material.cpp) fills `Mat_KsStrenght` only from `AI_MATKEY_SHININESS_STRENGTH`, which these files do not declare. The Shader Editor does the same.
 
-**Proposed fix.** Use the cofactor matrix of `model_mega_material`.
+**Proposed fix.** When there is no strength, use `AI_MATKEY_SHININESS` as `Mat_KsStrenght`, in the engine and in the editor. It changes the look of those models.
 
 ## Shader Editor (`C:\CODE\ShaderEditor-AI`)
 
@@ -167,3 +167,11 @@ Faults fixed in the Phoenix copies that are still in the editor, in `assets/shad
 **Where it was seen.** Phoenix logged an error when assigning `iChannel0`.
 
 **Proposed fix.** Remove `uniform sampler2D iChannel0;` from `post/post_thermal.glsl`.
+
+### 20. Mirrored models are lit inside out
+
+**Where it was seen.** In Phoenix, with a quad scaled by `sx:=-1`: its normal pointed away from the camera. The editor has no scale control, but glTF nodes can have a negative scale.
+
+**Affects.** `model_mega_material`, `model_toon_material`, `model_rim_lighting_material`, `model_noise_distortion_material` and `model_debug_normals`.
+
+**Proposed fix.** Multiply the cofactor matrix by `sign(determinant(basis))`, as the Phoenix copies do.

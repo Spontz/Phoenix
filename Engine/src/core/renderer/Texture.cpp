@@ -409,6 +409,12 @@ namespace Phoenix {
 		if (m_properties.m_useLinearFilter) {
 			glTextureParameteri(m_textureID, GL_TEXTURE_MIN_FILTER, m_mipmapLevels == 1 ? GL_LINEAR : GL_LINEAR_MIPMAP_LINEAR);
 			glTextureParameteri(m_textureID, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			// Keeps textures seen at grazing angles (floors, long walls) sharp
+			if (m_mipmapLevels > 1) {
+				float maxAnisotropy = 1.0f;
+				glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY, &maxAnisotropy);
+				glTextureParameterf(m_textureID, GL_TEXTURE_MAX_ANISOTROPY, std::min(maxAnisotropy, 8.0f));
+			}
 		}
 		else {
 			glTextureParameteri(m_textureID, GL_TEXTURE_MIN_FILTER, m_mipmapLevels == 1 ? GL_NEAREST : GL_LINEAR_MIPMAP_NEAREST);

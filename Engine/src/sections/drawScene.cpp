@@ -99,6 +99,7 @@ namespace Phoenix {
 
 		m_pExprPosition->SymbolTable.add_variable("CameraNumber", m_fCameraNumber);
 		m_pExprPosition->SymbolTable.add_variable("AnimationTime", m_fAnimationTime);
+		m_pExprPosition->SymbolTable.add_constant("AnimationDuration", m_pModel->getAnimationDuration());
 		m_pExprPosition->SymbolTable.add_variable("tx", m_vTranslation.x);
 		m_pExprPosition->SymbolTable.add_variable("ty", m_vTranslation.y);
 		m_pExprPosition->SymbolTable.add_variable("tz", m_vTranslation.z);

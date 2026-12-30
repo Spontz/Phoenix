@@ -97,7 +97,7 @@ void main() {
     mat3 basis = mat3(model) * mat3(skin);
     // Cofactor matrix: correct for non-uniform scale and cheaper than transpose(inverse()).
     vNormal = mat3(cross(basis[1], basis[2]), cross(basis[2], basis[0]), cross(basis[0], basis[1]))
-            * deformedNormal;
+            * deformedNormal * sign(determinant(basis));  // sign keeps mirrored models lit
     vTangent = basis * deformedTangent;
     vBiTangent = basis * deformedBitangent * handedness;
     vWorldPos = vec3(model * position);

@@ -10,6 +10,18 @@ All five need one `[shader]` block and an `[expression:run]` block.
 
 The engine ships ready made [model shaders](../shaders.md#model-shaders), including `model_mega_material`.
 
+## Materials
+
+Each mesh sends the values declared by its file. Missing ones get the same defaults as the Shader Editor: `Mat_Kd` white, `Mat_Ka` and `Mat_Ks` black (glTF declares neither), `Mat_KsStrenght` `0`.
+
+Translucent materials (opacity or glTF transmission below 1) are drawn after the opaque ones of the same model, without writing depth. If the section has no `blend`, they are blended with `SRC_ALPHA ONE_MINUS_SRC_ALPHA`, so the shader must output the alpha, as `model_mega_material` does. Draw backgrounds (skybox) on a lower layer. An opacity of 0, a common export mistake, is read as opaque.
+
+## Writing your own shaders
+
+- Treat vertices with zero bone weights as not skinned, as the example below does.
+- With non-uniform or negative scale, normals need the inverse transpose of the model matrix (`transpose(inverse(mat3(world)))`), not `mat3(world)`.
+- To handle files without ambient or specular color, fall back to the diffuse color, and use `max(Mat_KsStrenght, 1.0)` as exponent.
+
 ## Example shaders
 
 The examples below use this shader. It reads the model textures and applies skinning:
@@ -136,6 +148,7 @@ Expression variables:
 | `rx`, `ry`, `rz` | `0` | Rotation in degrees (X, then Y, then Z) |
 | `sx`, `sy`, `sz` | `1` | Scale |
 | `AnimationTime` | `0` | Time of the animation in seconds, usually `t` |
+| `AnimationDuration` | | Length of the animation in seconds (read only, `0` without one). `AnimationTime:=min(t, AnimationDuration*0.999);` holds the last frame instead of looping |
 | `CameraNumber` | `-1` | Camera stored in the model file, from `0`. `-1` uses the active camera |
 
 Example:
@@ -198,6 +211,7 @@ Expression variables, evaluated once per copy:
 | `m_rx`, `m_ry`, `m_rz` | Rotation of the whole set |
 | `m_sx`, `m_sy`, `m_sz` | Scale of the whole set |
 | `AnimationTime` | Animation time, shared by all copies |
+| `AnimationDuration` | Length of the animation, as in [drawScene](#drawscene). Also in `drawSceneMatrixInstanced`; not in the folder sections, whose models may differ |
 
 Example:
 

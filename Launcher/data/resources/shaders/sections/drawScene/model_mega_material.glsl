@@ -41,6 +41,7 @@ void main() {
     // Cofactor matrix: the correct normal transform for non-uniform scale, cheaper than
     // transpose(inverse()). The fragment stage normalizes, so its length does not matter.
     mat3 normalMatrix = mat3(cross(basis[1], basis[2]), cross(basis[2], basis[0]), cross(basis[0], basis[1]));
+    normalMatrix *= sign(determinant(basis));  // mirrored (negative scale): keep normals outwards
     vNormal = normalMatrix * aNormal;
     vTangent = basis * aTangent;
     vBiTangent = basis * aBiTangent;

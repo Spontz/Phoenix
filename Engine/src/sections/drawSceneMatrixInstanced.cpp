@@ -139,6 +139,7 @@ namespace Phoenix {
 		m_pExprPosition->expression = expressionRun;
 
 		m_pExprPosition->SymbolTable.add_variable("AnimationTime", m_fAnimationTime);
+		m_pExprPosition->SymbolTable.add_constant("AnimationDuration", m_pModel->m_pModel->getAnimationDuration());
 		m_pExprPosition->SymbolTable.add_variable("n", m_fCurrInsID);
 		m_pExprPosition->SymbolTable.add_variable("n_total", m_fNumInstances);
 		m_pExprPosition->SymbolTable.add_variable("x", m_vCurrInsPos.x);

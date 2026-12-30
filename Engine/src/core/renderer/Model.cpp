@@ -190,7 +190,8 @@ namespace Phoenix {
 		const bool gpuSkinned = shader->getUniformLocation("gBones") != -1;
 
 		// Then, send the model matrice of each mesh and draw them
-		for (auto& mesh : meshes) {
+		drawOpaqueFirst(meshes, [&](size_t meshIndex) {
+			const auto& mesh = meshes[meshIndex];
 			// Compose the final model matrix from the base transform given by the section and the
 			// node transform resolved for this frame. Keeping these separate lets a single PreCalc
 			// serve every draw of this model, even when the base transform changes per instance.
@@ -210,7 +211,7 @@ namespace Phoenix {
 			// Draw
 			DEMO->m_cameraManager.m_sceneView.add(m_matProjection, m_matView, mesh->m_matModel, mesh->m_boundsMin, mesh->m_boundsMax);
 			mesh->Draw(shader, startTexUnit);
-		}
+		});
 
 		m_matPrevProjection = m_matProjection;
 		m_matPrevView = m_matView;
@@ -227,6 +228,15 @@ namespace Phoenix {
 			m_lastInvalidAnimation = a;
 			Logger::error("The animation number [{}] is not available in the file [{}]", a, filename);
 		}
+	}
+
+	float Model::getAnimationDuration() const
+	{
+		if (!m_pScene || m_currentAnimation >= m_pScene->mNumAnimations || m_animDuration <= 0.0)
+			return 0.0f;
+
+		const double ticksPerSecond = m_pScene->mAnimations[m_currentAnimation]->mTicksPerSecond;
+		return static_cast<float>(m_animDuration / (ticksPerSecond != 0.0 ? ticksPerSecond : 25.0));
 	}
 
 	void Model::setCamera(unsigned int c)

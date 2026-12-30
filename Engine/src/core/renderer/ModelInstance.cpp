@@ -72,7 +72,7 @@ namespace Phoenix {
 		if (m_matricesDirty || m_uploadedPoseVersion != m_pModel->getPoseVersion() || m_uploadedGpuSkinned != gpuSkinned)
 			uploadMatrices(gpuSkinned);
 
-		for (size_t meshIndex = 0; meshIndex < m_pModel->meshes.size(); ++meshIndex) {
+		drawOpaqueFirst(m_pModel->meshes, [&](size_t meshIndex) {
 			const auto& spMesh = m_pModel->meshes[meshIndex];
 			const glm::mat4 meshTransform = m_pModel->getMeshTransform(*spMesh, gpuSkinned);
 			for (uint32_t i = 0; i < m_amount; ++i) {
@@ -94,7 +94,7 @@ namespace Phoenix {
 			);
 
 			spMesh->m_VertexArray->unbind();
-		}
+		});
 	}
 
 	void ModelInstance::copyMatrices(int instance)

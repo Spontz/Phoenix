@@ -19,8 +19,11 @@ out vec3 vWorldPos;
 
 void main() {
     // Lighting is evaluated per pixel in world space, so the interpolated normal is left
-    // unnormalized here and renormalized in the fragment stage.
-    vNormal = mat3(model) * aNormal;
+    // unnormalized here and renormalized in the fragment stage. The cofactor matrix is correct
+    // with non-uniform scale and its sign keeps mirrored models lit.
+    mat3 basis = mat3(model);
+    vNormal = mat3(cross(basis[1], basis[2]), cross(basis[2], basis[0]), cross(basis[0], basis[1])) * aNormal
+        * sign(determinant(basis));
     vWorldPos = vec3(model * vec4(aPos, 1.0));
 
     gl_Position = MVP * vec4(aPos, 1.0);
@@ -67,8 +70,10 @@ void main() {
         ? pow(max(dot(normal, halfwayDir), 0.0), max(Mat_KsStrenght, 1.0))
         : 0.0;
 
-    // Ka scales the material color: exporters often write 1.0, which alone would render white
-    vec3 color = Mat_Ka * Mat_Kd * 0.2 * ambientStrength
+    // Ka scales the material color: exporters often write 1.0, which alone would render white.
+    // Formats without an ambient color (glTF) use the diffuse one, so unlit sides are not black
+    vec3 ambient = Mat_Ka == vec3(0.0) ? Mat_Kd : Mat_Ka;
+    vec3 color = ambient * Mat_Kd * 0.2 * ambientStrength
         + Mat_Kd * diffuseTerm * lightColor
         + Mat_Ks * specularTerm * lightColor;
 

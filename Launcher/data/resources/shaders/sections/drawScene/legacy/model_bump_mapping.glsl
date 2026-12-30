@@ -21,7 +21,10 @@ out vec3 vWorldPos;
 // World-space tangent basis for normal mapping (no skinning).
 void main() {
     vUv = aTexCoords;
-    vNormal = normalize(mat3(model) * aNormal);
+    mat3 basis = mat3(model);
+    // Cofactor matrix: correct normals with non-uniform scale; the sign handles mirrored ones
+    vNormal = normalize(mat3(cross(basis[1], basis[2]), cross(basis[2], basis[0]), cross(basis[0], basis[1])) * aNormal
+        * sign(determinant(basis)));
     vTangent = normalize(mat3(model) * aTangent);
     vBiTangent = normalize(mat3(model) * aBiTangent);
     vWorldPos = vec3(model * vec4(aPos, 1.0));

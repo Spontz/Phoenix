@@ -61,6 +61,8 @@ namespace Phoenix {
 
 		bool isSkinned() const;
 
+		bool isTransparent() const { return m_material.isTransparent(); }
+
 		// Computes the bounds of the vertices, deformed by the given bones (none: as authored)
 		void computeBounds(const std::vector<glm::mat4>& bones);
 
@@ -95,4 +97,38 @@ namespace Phoenix {
 		glm::vec3					m_boundsMin = glm::vec3(0.0f);	// Axis aligned bounds, in the space the mesh transform applies to
 		glm::vec3					m_boundsMax = glm::vec3(0.0f);
 	};
+
+	// Render state for translucent meshes while the object lives: alpha blending on the first color
+	// buffer (unless the section already set its own blend) and no depth writes
+	class TransparentPass final {
+	public:
+		TransparentPass();
+		~TransparentPass();
+		TransparentPass(const TransparentPass&) = delete;
+		TransparentPass& operator=(const TransparentPass&) = delete;
+
+	private:
+		bool		m_enableBlend;
+		GLboolean	m_depthMask = GL_TRUE;
+	};
+
+	// Calls "draw(meshIndex)" for the opaque meshes and then for the translucent ones, so these
+	// blend with what is behind them
+	template <typename Draw>
+	void drawOpaqueFirst(const std::vector<SP_Mesh>& meshes, Draw&& draw)
+	{
+		std::vector<size_t> transparent;
+		for (size_t i = 0; i < meshes.size(); ++i) {
+			if (meshes[i]->isTransparent())
+				transparent.push_back(i);
+			else
+				draw(i);
+		}
+		if (transparent.empty())
+			return;
+
+		const TransparentPass pass;
+		for (const size_t i : transparent)
+			draw(i);
+	}
 }

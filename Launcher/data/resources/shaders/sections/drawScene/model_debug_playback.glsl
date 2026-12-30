@@ -28,7 +28,10 @@ mat4 skinMatrix() {
 void main() {
     mat4 skin = skinMatrix();
     float pulse = exp(-6.0 * beatPhase) * beatPulse;  // sharp at the beat, fading until the next one
-    vNormal = mat3(model) * mat3(skin) * aNormal;
+    mat3 basis = mat3(model) * mat3(skin);
+    // Cofactor matrix: correct normals with non-uniform scale; the sign handles mirrored ones
+    vNormal = mat3(cross(basis[1], basis[2]), cross(basis[2], basis[0]), cross(basis[0], basis[1])) * aNormal
+        * sign(determinant(basis));
     gl_Position = MVP * (skin * vec4(aPos + aNormal * pulse, 1.0));
 }
 

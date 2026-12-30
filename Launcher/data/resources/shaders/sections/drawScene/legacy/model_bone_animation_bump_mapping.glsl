@@ -38,7 +38,10 @@ void main() {
     vec4 skinnedPosition = skinTransform * vec4(aPos, 1.0);
 
     vUv = aTexCoords;
-    vNormal = normalize(normalTransform * aNormal);
+    // Normals need the cofactor matrix with non-uniform scale; the sign handles mirrored models
+    mat3 normalMatrix = mat3(cross(normalTransform[1], normalTransform[2]), cross(normalTransform[2], normalTransform[0]),
+                             cross(normalTransform[0], normalTransform[1])) * sign(determinant(normalTransform));
+    vNormal = normalize(normalMatrix * aNormal);
     vTangent = normalize(normalTransform * aTangent);
     vBiTangent = normalize(normalTransform * aBiTangent);
     vWorldPos = vec3(model * skinnedPosition);

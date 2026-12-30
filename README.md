@@ -130,7 +130,7 @@ Material values are set per mesh, so they override SPO `uniform` lines with the 
 
 | Uniform | Type | Value |
 |---|---|---|
-| `Mat_Ka`, `Mat_Kd`, `Mat_Ks`, `Mat_KsStrenght` | `vec3`, `float` | Material colors |
+| `Mat_Ka`, `Mat_Kd`, `Mat_Ks`, `Mat_KsStrenght` | `vec3`, `float` | Material colors. See [materials](docs/sections/models.md#materials) for the defaults |
 | `metallicFactor`, `roughnessFactor`, `transmissionFactor`, `materialOpacity`, `emissiveFactor` | `float`, `vec3` | glTF PBR values |
 | `hasDiffuseTexture`, `hasNormalMap`, `hasEmissiveTexture`, `hasSpecularMap`, `hasHeightMap`, `hasPbrTextures`, `hasPbrWorkflow` | `bool` | Maps available for the mesh |
 | `texture_<type>N` | `sampler2D` | Material maps, `N` starting at 1. Maps the material lacks read as black, unless the SPO assigns a texture to that name |

@@ -33,7 +33,10 @@ mat4 skinMatrix() {
 void main() {
     mat4 skinTransform = skinMatrix();
     vec4 skinnedPosition = skinTransform * vec4(aPos, 1.0);
-    vNormal = mat3(model) * mat3(skinTransform) * aNormal;
+    mat3 basis = mat3(model) * mat3(skinTransform);
+    // Cofactor matrix: correct normals with non-uniform scale; the sign handles mirrored ones
+    vNormal = mat3(cross(basis[1], basis[2]), cross(basis[2], basis[0]), cross(basis[0], basis[1])) * aNormal
+        * sign(determinant(basis));
     vWorldPos = vec3(model * skinnedPosition);
 
     gl_Position = MVP * skinnedPosition;
@@ -72,7 +75,9 @@ void main() {
         ? pow(max(dot(normal, halfwayDir), 0.0), max(Mat_KsStrenght, 1.0))
         : 0.0;
 
-    // Ka scales the material color: exporters often write 1.0, which alone would render white
-    vec3 color = Mat_Ka * Mat_Kd * 0.2 + Mat_Kd * diffuseTerm + Mat_Ks * specularTerm;
+    // Ka scales the material color: exporters often write 1.0, which alone would render white.
+    // Formats without an ambient color (glTF) use the diffuse one, so unlit sides are not black
+    vec3 ambient = Mat_Ka == vec3(0.0) ? Mat_Kd : Mat_Ka;
+    vec3 color = ambient * Mat_Kd * 0.2 + Mat_Kd * diffuseTerm + Mat_Ks * specularTerm;
     FragColor = vec4(color, 1.0);
 }

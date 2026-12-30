@@ -54,6 +54,8 @@ namespace Phoenix {
 		// shader (gBones uniform). Performs no computation.
 		void uploadBoneTransforms(SP_Shader shader);
 		void setAnimation(unsigned int a);
+		// Length in seconds of the selected animation, 0 without one
+		float getAnimationDuration() const;
 		void setCamera(unsigned int c);
 
 		// Incremented every time the node hierarchy is evaluated, so cached copies of the pose can be refreshed

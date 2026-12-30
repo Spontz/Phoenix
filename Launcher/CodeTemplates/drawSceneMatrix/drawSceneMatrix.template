@@ -39,5 +39,5 @@ m_sx:=1; m_sy:=1; m_sz:=1;
 tx:=0; ty:=0; tz:=0;
 rx:=0; ry:=180*sin(t+n); rz:=0;
 sx:=0.5; sy:=0.5; sz:=0.5;
-; Animation time, shared by all copies
+; Animation time, shared by all copies. AnimationDuration is the length of the animation
 AnimationTime:=t;

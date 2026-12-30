@@ -39,5 +39,6 @@ rx:=0; ry:=180*sin(t/2); rz:=0;
 sx:=1; sy:=1; sz:=1;
 ; Camera stored in the model file (-1 = use the active camera)
 CameraNumber:=-1;
-; Animation time in seconds, usually t
+; Animation time in seconds, usually t. To hold the last frame instead of looping,
+; use min(t, AnimationDuration*0.999)
 AnimationTime:=t;

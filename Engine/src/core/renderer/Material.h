@@ -44,6 +44,9 @@ namespace Phoenix {
 		// Other names are left alone, existing shaders rely on them sampling the texture unit 0.
 		static bool isSlotName(std::string_view name);
 
+		// Translucent materials are drawn blended, after the opaque ones
+		bool isTransparent() const;
+
 	private:
 		std::vector<textureStack> loadTextures(aiTextureType type, std::string_view typeName);
 		TextureStorageType getTextureStorageType(aiTextureType textureType) const;

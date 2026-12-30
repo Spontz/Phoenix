@@ -92,6 +92,8 @@ uniform vec3 lightColor v1:=1; v2:=0.96; v3:=0.9;
 
 With `directionalLight` 1, `lightPosition` is a direction; with 0 it is a point in the scene.
 
+Translucent materials, such as glass, and files without ambient or specular color are explained in [materials](sections/models.md#materials). The lit shaders handle non-uniform and mirrored (negative) scale.
+
 For the instanced sections (`drawSceneMatrixInstanced*`) use `/resources/shaders/sections/drawSceneInstanced/model_mega_instanced.glsl`: the mega material reading the instance matrix.
 
 ## Shared uniform values

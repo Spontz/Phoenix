@@ -7,15 +7,22 @@
 
 namespace Phoenix {
 
+	// Defaults for the values a file does not declare, the same as the Shader Editor
 	Material::Material()
 		:
-		colDiffuse(glm::vec3(0)),
+		colDiffuse(glm::vec3(1)),
 		colSpecular(glm::vec3(0)),
 		colAmbient(glm::vec3(0)),
-		strenghtSpecular(1),
+		strenghtSpecular(0),
 		m_pMaterial(nullptr),
 		m_pScene(nullptr)
 	{
+	}
+
+	bool Material::isTransparent() const
+	{
+		// Same alpha as the model shaders: min(materialOpacity, 1 - transmissionFactor)
+		return std::min(opacity, 1.0f - transmissionFactor) < 0.999f;
 	}
 
 	bool Material::isSlotName(std::string_view name)
@@ -55,8 +62,10 @@ namespace Phoenix {
 
 		Logger::ScopedIndent _;
 
-		// Diffuse maps
-		const auto diffuseMaps = loadTextures(aiTextureType_DIFFUSE, "texture_diffuse");
+		// Diffuse maps. PBR materials of some formats (FBX) only declare them as base color
+		auto diffuseMaps = loadTextures(aiTextureType_DIFFUSE, "texture_diffuse");
+		if (diffuseMaps.empty())
+			diffuseMaps = loadTextures(aiTextureType_BASE_COLOR, "texture_diffuse");
 		textures.insert(textures.end(), diffuseMaps.begin(), diffuseMaps.end());
 		Logger::info(LogLevel::low, "The mesh has {} diffuseMaps", diffuseMaps.size());
 		// Specular maps
@@ -80,7 +89,15 @@ namespace Phoenix {
 		textures.insert(textures.end(), emissiveMaps.begin(), emissiveMaps.end());
 		Logger::info(LogLevel::low, "The mesh has {} emissiveMaps", emissiveMaps.size());
 		// Roughness maps
-		const auto roughnessMaps = loadTextures(aiTextureType_DIFFUSE_ROUGHNESS, "texture_roughness");
+		auto roughnessMaps = loadTextures(aiTextureType_DIFFUSE_ROUGHNESS, "texture_roughness");
+		auto metalnessMaps = loadTextures(aiTextureType_METALNESS, "texture_metalness");
+		// glTF packs both in one image, which some importers only report with its own type
+		if (roughnessMaps.empty() && metalnessMaps.empty()) {
+			metalnessMaps = loadTextures(aiTextureType_GLTF_METALLIC_ROUGHNESS, "texture_metalness");
+			roughnessMaps = metalnessMaps;
+			for (auto& map : roughnessMaps)
+				map.shaderName.replace(0, std::string_view("texture_metalness").size(), "texture_roughness");
+		}
 		textures.insert(textures.end(), roughnessMaps.begin(), roughnessMaps.end());
 		Logger::info(LogLevel::low, "The mesh has {} roughnessMaps", roughnessMaps.size());
 		// Shininess maps
@@ -92,7 +109,6 @@ namespace Phoenix {
 		textures.insert(textures.end(), ambientOclussionMaps.begin(), ambientOclussionMaps.end());
 		Logger::info(LogLevel::low, "The mesh has {} ambientoclussionMaps", ambientOclussionMaps.size());
 		// Metallness maps
-		const auto metalnessMaps = loadTextures(aiTextureType_METALNESS, "texture_metalness");
 		textures.insert(textures.end(), metalnessMaps.begin(), metalnessMaps.end());
 		Logger::info(LogLevel::low, "The mesh has {} metalnessMaps", metalnessMaps.size());
 		// Unknown
@@ -112,20 +128,20 @@ namespace Phoenix {
 			textures.emplace_back(packed);
 		}
 
-		aiColor3D color;
+		// Colors. Each one starts with its own default: a file may declare only some of them
+		aiColor3D diffuse(colDiffuse.r, colDiffuse.g, colDiffuse.b);
+		pMaterial->Get(AI_MATKEY_COLOR_DIFFUSE, diffuse);
+		colDiffuse = glm::vec3(diffuse.r, diffuse.g, diffuse.b);
 
-		// Diffuse color
-		pMaterial->Get(AI_MATKEY_COLOR_DIFFUSE, color);
-		colDiffuse = glm::vec3(color.r, color.g, color.b);
-
-		// Ambient color
-		pMaterial->Get(AI_MATKEY_COLOR_AMBIENT, color);
-		colAmbient = glm::vec3(color.r, color.g, color.b);
+		aiColor3D ambient(0.0f, 0.0f, 0.0f);
+		pMaterial->Get(AI_MATKEY_COLOR_AMBIENT, ambient);
+		colAmbient = glm::vec3(ambient.r, ambient.g, ambient.b);
 
 		// Specular: Specular color = COLOR_SPECULAR * SHININESS_STRENGTH
 		pMaterial->Get(AI_MATKEY_SHININESS_STRENGTH, strenghtSpecular);
-		pMaterial->Get(AI_MATKEY_COLOR_SPECULAR, color);
-		colSpecular = glm::vec3(color.r, color.g, color.b);
+		aiColor3D specular(0.0f, 0.0f, 0.0f);
+		pMaterial->Get(AI_MATKEY_COLOR_SPECULAR, specular);
+		colSpecular = glm::vec3(specular.r, specular.g, specular.b);
 
 		// glTF PBR values
 		aiColor3D emissive(0.0f, 0.0f, 0.0f);
@@ -136,6 +152,9 @@ namespace Phoenix {
 		hasPbrFactors = hasMetallicFactor || hasRoughnessFactor;
 		pMaterial->Get(AI_MATKEY_TRANSMISSION_FACTOR, transmissionFactor);
 		pMaterial->Get(AI_MATKEY_OPACITY, opacity);
+		// Some exporters write 0 by mistake (e.g. the Sponza OBJ): a fully invisible material is useless
+		if (opacity <= 0.0f)
+			opacity = 1.0f;
 	}
 
 	// checks all material textures of a given type and loads the textures if they're not loaded yet.

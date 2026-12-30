@@ -33,7 +33,10 @@ mat4 skinMatrix() {
 void main() {
     mat4 skinTransform = skinMatrix();
     vec4 skinnedPosition = skinTransform * vec4(aPos, 1.0);
-    vNormal = mat3(model) * mat3(skinTransform) * aNormal;
+    mat3 basis = mat3(model) * mat3(skinTransform);
+    // Cofactor matrix: correct normals with non-uniform scale; the sign handles mirrored ones
+    vNormal = mat3(cross(basis[1], basis[2]), cross(basis[2], basis[0]), cross(basis[0], basis[1])) * aNormal
+        * sign(determinant(basis));
     vUv = aTexCoords;
 
     gl_Position = MVP * skinnedPosition;

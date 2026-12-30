@@ -33,7 +33,8 @@ void main() {
     mat4 skin = skinMatrix();
     mat3 basis = mat3(model) * mat3(skin);
     // Same normal transform as the mega material (cofactor matrix)
-    vNormal = mat3(cross(basis[1], basis[2]), cross(basis[2], basis[0]), cross(basis[0], basis[1])) * aNormal;
+    vNormal = mat3(cross(basis[1], basis[2]), cross(basis[2], basis[0]), cross(basis[0], basis[1])) * aNormal
+        * sign(determinant(basis));  // keeps normals outwards on mirrored (negative) scales
     vTangent = basis * aTangent;
     vBiTangent = basis * aBiTangent;
     vUv = aTexCoords;
