@@ -13,8 +13,8 @@ namespace Phoenix {
 		"--------------------\n" \
 		"1         : Show Information (FPS, demo status, time, texture memory used, and other information)\n" \
 		"2         : Show render time\n" \
-		"3         : Show Framebuffer\n" \
-		"4         : Show all Framebuffers\n" \
+		"3         : Show Framebuffer (the arrows go through the color attachments and the depth buffer)\n" \
+		"4         : Show all Framebuffers (same arrows)\n" \
 		"5         : Show the render sections being drawn\n" \
 		"6         : Show the sound sections being processed\n" \
 		"7         : Show sound information(spectrum analyzer)\n" \
@@ -161,6 +161,9 @@ namespace Phoenix {
 	void ImGuiLayer::OnDetach()
 	{
 		PX_PROFILE_FUNCTION();
+		// Free the GPU resources while the OpenGL context exists
+		m_depthDetail.release();
+		m_depthGrid.release();
 		// Close ImGui
 		ImGui_ImplOpenGL3_Shutdown();
 		ImGui_ImplGlfw_Shutdown();
@@ -207,8 +210,12 @@ namespace Phoenix {
 			drawSoundSectionInfo();
 		if (show_fbo)
 			drawFbo();
+		else
+			m_depthDetail.release();	// The depth images are only kept while the window is open
 		if (show_fboGrid)
 			drawFboGrid();
+		else
+			m_depthGrid.release();
 		if (show_renderTime)
 			drawRenderTime();
 		if (show_sound)
@@ -539,18 +546,30 @@ namespace Phoenix {
 			ImGui::SameLine(0.0f, style.ItemInnerSpacing.x);
 			if (ImGui::ArrowButton("##rightAtt", ImGuiDir_Right)) { increaseFboAttachment(m_fbo.fbo); }
 			ImGui::SameLine();
-			ImGui::Text("Color Attachment: %d", m_fbo.fboAttachment);
+			const bool showDepth = m_fbo.fboAttachment == DEPTH_ATTACHMENT;
+			if (showDepth) {
+				ImGui::Text("Depth Attachment");
+				ImGui::SameLine(0, 20);
+				ImGui::Checkbox("Raw values", &m_fbo.rawDepth);
+			}
+			else
+				ImGui::Text("Color Attachment: %d", m_fbo.fboAttachment);
 
 			// Draw Fbo
 			Fbo* my_fbo = m_demo.m_fboManager.fbo[m_fbo.fbo];
 			float aspectRatio = static_cast<float>(my_fbo->width) / static_cast<float>(my_fbo->height);
 			m_fbo.fboSize.y = m_fbo.fboSize.x / aspectRatio;
-			ImGui::Image(my_fbo->m_colorAttachment[m_fbo.fboAttachment], m_fbo.fboSize, ImVec2(0, 1), ImVec2(1, 0));
+			const GLuint image = showDepth
+				? m_depthDetail.render(my_fbo->getDepthTexture(), static_cast<int>(m_fbo.fboSize.x), static_cast<int>(m_fbo.fboSize.y), m_fbo.rawDepth)
+				: my_fbo->m_colorAttachment[m_fbo.fboAttachment];
+			ImGui::Image(image, m_fbo.fboSize, ImVec2(0, 1), ImVec2(1, 0));
 			if (ImGui::IsItemHovered()) {
 				ImGui::BeginTooltip();
 				ImGui::Text("Size: %i, %i", my_fbo->width, my_fbo->height);
 				ImGui::Text("Format: %s", my_fbo->engineFormat.c_str());
 				ImGui::Text("Attachments: %i", my_fbo->numAttachments);
+				if (showDepth)
+					drawDepthTooltip(m_depthDetail, my_fbo->getDepthTexture(), m_fbo.rawDepth);
 				ImGui::EndTooltip();
 			}
 		}
@@ -583,14 +602,24 @@ namespace Phoenix {
 			ImGui::SameLine(0.0f, itemSpacing.x);
 			if (ImGui::ArrowButton("##right", ImGuiDir_Right)) { increaseFboGridAttachment(); }
 			ImGui::SameLine();
-			ImGui::Text("Color Attachment: %d", m_fboGrid.fboAttachment);
+			const bool showDepth = m_fboGrid.fboAttachment == DEPTH_ATTACHMENT;
+			if (showDepth) {
+				ImGui::Text("Depth Attachment");
+				ImGui::SameLine(0, 20);
+				ImGui::Checkbox("Raw values", &m_fboGrid.rawDepth);
+			}
+			else
+				ImGui::Text("Color Attachment: %d", m_fboGrid.fboAttachment);
 
 			// Draw Fbo Grid
 			int32_t column = 1;
 			for (int32_t i = 0; i < m_fboGrid.fboNum; i++) {
 				Fbo* my_fbo = m_demo.m_fboManager.fbo[i];
-				if (m_fboGrid.fboAttachment < static_cast<int32_t>(my_fbo->numAttachments)) {
-					ImGui::Image(my_fbo->m_colorAttachment[m_fboGrid.fboAttachment], m_fboGrid.fboSize, ImVec2(0, 1), ImVec2(1, 0));
+				if (showDepth || m_fboGrid.fboAttachment < static_cast<int32_t>(my_fbo->numAttachments)) {
+					const GLuint image = showDepth
+						? m_depthGrid.render(my_fbo->getDepthTexture(), static_cast<int>(m_fboGrid.fboSize.x), static_cast<int>(m_fboGrid.fboSize.y), m_fboGrid.rawDepth)
+						: my_fbo->m_colorAttachment[m_fboGrid.fboAttachment];
+					ImGui::Image(image, m_fboGrid.fboSize, ImVec2(0, 1), ImVec2(1, 0));
 					if (ImGui::IsItemHovered())
 					{
 						ImGui::BeginTooltip();
@@ -598,6 +627,8 @@ namespace Phoenix {
 						ImGui::Text("Size: %i, %i", my_fbo->width, my_fbo->height);
 						ImGui::Text("Format: %s", my_fbo->engineFormat.c_str());
 						ImGui::Text("Attachments: %i", my_fbo->numAttachments);
+						if (showDepth)
+							drawDepthTooltip(m_depthGrid, my_fbo->getDepthTexture(), m_fboGrid.rawDepth);
 						ImGui::EndTooltip();
 					}
 				}
@@ -1219,18 +1250,38 @@ namespace Phoenix {
 		return EventHandled;
 	}
 
+	int32_t ImGuiLayer::cycleAttachment(int32_t attachment, int32_t step, int32_t colorAttachments)
+	{
+		// The depth buffer goes after the last color attachment
+		const int32_t count = colorAttachments + 1;
+		int32_t position = attachment == DEPTH_ATTACHMENT ? colorAttachments : attachment;
+		position = (position + step + count) % count;
+		return position == colorAttachments ? DEPTH_ATTACHMENT : position;
+	}
+
+	void ImGuiLayer::drawDepthTooltip(const DepthPreview& preview, GLuint depthTexture, bool raw)
+	{
+		ImGui::Separator();
+		if (raw) {
+			ImGui::Text("Depth: black = 0, white = 1");
+			return;
+		}
+		const glm::vec2 range = preview.readRange(depthTexture);
+		if (range.x > range.y)
+			ImGui::Text("Depth: nothing written");
+		else
+			ImGui::Text("Depth written: %.6f (dark) to %.6f (light)", range.x, range.y);
+		ImGui::Text("Blue: nothing written");
+	}
+
 	void ImGuiLayer::increaseFboGridAttachment()
 	{
-		m_fboGrid.fboAttachment++;
-		if (m_fboGrid.fboAttachment >= FBO_MAX_COLOR_ATTACHMENTS)
-			m_fboGrid.fboAttachment = 0;
+		m_fboGrid.fboAttachment = cycleAttachment(m_fboGrid.fboAttachment, 1, FBO_MAX_COLOR_ATTACHMENTS);
 	}
 
 	void ImGuiLayer::decreaseFboGridAttachment()
 	{
-		m_fboGrid.fboAttachment--;
-		if (m_fboGrid.fboAttachment < 0)
-			m_fboGrid.fboAttachment = FBO_MAX_COLOR_ATTACHMENTS-1;
+		m_fboGrid.fboAttachment = cycleAttachment(m_fboGrid.fboAttachment, -1, FBO_MAX_COLOR_ATTACHMENTS);
 	}
 
 	void ImGuiLayer::drawTooltip(const std::string_view tooltip)
@@ -1269,11 +1320,8 @@ namespace Phoenix {
 		if ((fbo >= m_fbo.fboNum) || (fbo < 0))
 			return;
 
-		uint32_t maxAttach = m_demo.m_fboManager.fbo[fbo]->numAttachments;
-
-		m_fbo.fboAttachment++;
-		if (m_fbo.fboAttachment >= static_cast<int32_t>(maxAttach))
-			m_fbo.fboAttachment = 0;
+		const auto colorAttachments = static_cast<int32_t>(m_demo.m_fboManager.fbo[fbo]->numAttachments);
+		m_fbo.fboAttachment = cycleAttachment(m_fbo.fboAttachment, 1, colorAttachments);
 	}
 
 	void ImGuiLayer::decreaseFboAttachment(int32_t fbo)
@@ -1281,11 +1329,8 @@ namespace Phoenix {
 		if ((fbo >= m_fbo.fboNum) || (fbo < 0))
 			return;
 
-		uint32_t maxAttach = m_demo.m_fboManager.fbo[fbo]->numAttachments;
-
-		m_fbo.fboAttachment--;
-		if (m_fbo.fboAttachment < 0)
-			m_fbo.fboAttachment = maxAttach - 1;
+		const auto colorAttachments = static_cast<int32_t>(m_demo.m_fboManager.fbo[fbo]->numAttachments);
+		m_fbo.fboAttachment = cycleAttachment(m_fbo.fboAttachment, -1, colorAttachments);
 	}
 
 	void ImGuiLayer::changeFontSize()

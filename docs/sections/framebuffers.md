@@ -11,6 +11,12 @@ A framebuffer object (FBO) is an off-screen image. The usual chain is:
 
 The 25 FBOs, `0` to `24`, are defined in [graphics.spo](../configuration.md#graphicsspo), with their size, format and number of color attachments.
 
+## Viewing the FBOs
+
+In debug mode (`debug 1`), key `3` shows one FBO ("Fbo detail") and key `4` all of them ("Fbo grid"). The arrows go through the color attachments and the **depth buffer**, which every FBO has (in a `DEPTH` FBO it is also attachment `0`).
+
+The depth view stretches the range of depths written in each FBO, from dark (near) to light (far), on a logarithmic distance scale; blue means nothing was written. Hover over an image to read the lowest and highest values. "Raw values" shows them as stored instead, from black (`0`) to white (`1`): with a perspective camera they are usually all close to `1`.
+
 ## fboBind
 
 Starts drawing into an FBO.

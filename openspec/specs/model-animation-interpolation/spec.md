@@ -1,9 +1,7 @@
 ## Purpose
 
 Define how Phoenix samples a skeletal animation's keyframe channels (position, rotation, scale) at an arbitrary playback time, so that bone transforms are always well-defined — including when the requested time falls outside the range covered by an individual channel's keyframes, or when the animation data or the requested time is degenerate.
-
 ## Requirements
-
 ### Requirement: Bounded interpolation factor
 
 Phoenix SHALL produce an interpolation factor within the closed range `[0, 1]` for every keyframe channel sample, for any finite playback time and any animation accepted by the model loader.
@@ -118,3 +116,11 @@ For an animation whose channels span the full animation duration, sampling SHALL
 - **GIVEN** an animation in which every channel's keyframes start at the animation start and end at the animation end
 - **WHEN** the model is rendered across the full animation loop
 - **THEN** every sampled pose is the plain interpolation between its bracketing keyframes, with no clamping or hold applied
+
+### Requirement: Animation length available to scripts
+`drawScene`, `drawSceneMatrix` and `drawSceneMatrixInstanced` SHALL expose the read-only expression constant `AnimationDuration`, the length in seconds of the selected animation, or 0 without one.
+
+#### Scenario: Hold the last frame
+- **WHEN** a script sets `AnimationTime:=min(t, AnimationDuration*0.999)`
+- **THEN** the animation plays once and stays on its last frame
+

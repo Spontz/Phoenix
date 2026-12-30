@@ -1,8 +1,6 @@
 ## Purpose
 Define a new Phoenix runtime section type `drawParticleMorphing` that morphs a particle cloud between two 3D scenes. During load, the section analyzes two loaded 3D models (source and destination), places particles on their ordered unique vertices first, and generates any remaining positions inside the models' triangles, producing matching source and destination position buffers. During execution, the section renders the particles transitioning from the source positions to the destination positions, driven by the section's normalized run time. The transition curve is exposed to the shader through uniforms so that the easing can be customized (linear, ease-in, ease-out, or any arbitrary curve) without changing the section code.
-
 ## Requirements
-
 ### Requirement: Section type registration
 Phoenix SHALL register a new section type `drawParticleMorphing` in the section registry so it can be used in demo scripts and editor-published `.spo` files.
 
@@ -22,7 +20,7 @@ The `drawParticleMorphing` section SHALL accept a fixed script contract of param
 
 #### Scenario: Script contract is validated on load
 - **WHEN** the section loads
-- **THEN** the section requires exactly 1 numeric parameter: the number of particles to generate
+- **THEN** the section requires exactly 2 numeric parameters: the number of particles to generate and the morph duration in seconds, in that order
 - **AND** the section requires exactly 2 string parameters: the source scene model path and the destination scene model path, in that order
 - **AND** the section requires exactly 1 shader block containing the shader filename and its uniform declarations
 - **AND** the section requires 1 run expression for positioning the particle cloud
@@ -31,6 +29,10 @@ The `drawParticleMorphing` section SHALL accept a fixed script contract of param
 #### Scenario: Particle count is validated
 - **WHEN** the numeric parameter for particle count is less than or equal to 0
 - **THEN** the section fails to load and logs an error indicating the particle count must be greater than 0
+
+#### Scenario: Morph duration is validated
+- **WHEN** the morph duration is less than or equal to 0
+- **THEN** the section fails to load and logs an error indicating the duration must be greater than 0
 
 ### Requirement: Source and destination model loading
 The section SHALL load both the source and destination 3D scenes through the existing `ModelManager`.
@@ -83,39 +85,38 @@ The section SHALL generate exactly the requested number of particle positions fo
 - **AND** this process is applied independently to the source and to the destination model
 
 ### Requirement: Particle mesh initialization
-The section SHALL build a `ParticleMesh` from the generated source and destination positions.
+The section SHALL build a particle mesh from the generated source and destination positions.
 
 #### Scenario: Particles are created
 - **WHEN** the source and destination position buffers are ready
-- **THEN** the section creates one `ParticleMesh::Particle` per requested particle
-- **AND** each particle's `InitPosition` is set to the source position
-- **AND** each particle's `Randomness` is set to the destination position, so the destination is available to the shader through the existing randomness attribute
-- **AND** each particle's `Type` is set to `ParticleMesh::ParticleType::Shell`
-- **AND** each particle's `ID` is set to its index
-- **AND** each particle's `Life` is set to the section duration
+- **THEN** the section creates one particle per requested particle
+- **AND** each particle's initial position is the source position
+- **AND** each particle's randomness attribute holds the destination position, so the destination is available to the shader
+- **AND** each particle's identifier is its index
+- **AND** each particle's life is the morph duration
 
 #### Scenario: Particle mesh is initialized
-- **WHEN** the particle vector is populated
-- **THEN** the section calls `m_pParticleMesh->init(Particles)` and returns false if initialization fails
+- **WHEN** the particle data is populated
+- **THEN** the section initializes the particle mesh and fails to load if the initialization fails
 
 ### Requirement: Shader uniforms for transition control
 The section SHALL expose uniforms to the shader so that the transition between source and destination positions can be customized.
 
 #### Scenario: Built-in transition uniforms are set
 - **WHEN** the section executes
-- **THEN** the shader receives a `float` uniform named `fProgress` containing the normalized section run time in the range `[0, 1]`, computed as `runTime / duration`
-- **AND** the shader receives a `float` uniform named `fDuration` containing the section duration in seconds
-- **AND** the shader receives an `int` uniform named `iNumParticles` containing the total number of particles
+- **THEN** the shader receives a `float` uniform `fProgress`, the section run time divided by the morph duration and clamped to `[0, 1]`
+- **AND** the shader receives a `float` uniform `fDuration` with the morph duration in seconds
+- **AND** the shader receives an `int` uniform `iNumParticles` with the total number of particles
 
 #### Scenario: Transition curve is customizable through shader uniforms
-- **WHEN** the shader block declares additional uniforms (for example an easing exponent, a curve type selector, or any user-defined parameter)
-- **THEN** those uniforms are read through `ShaderVars::ReadString` and applied through `ShaderVars::setValues` on each execution
-- **AND** the shader is free to combine `fProgress` with those uniforms to produce a non-linear transition (ease-in, ease-out, bounce, stepped, or any arbitrary curve) without requiring changes to the section code
+- **WHEN** the shader block declares additional uniforms (for example an easing exponent or a curve selector)
+- **THEN** those uniforms are applied on each execution
+- **AND** the shader is free to combine `fProgress` with them to produce a non-linear transition without changes to the section
 
 #### Scenario: Shader is loaded
 - **WHEN** the section loads
-- **THEN** the shader is loaded via `m_demo.m_shaderManager.addShader(m_demo.m_dataFolder + shaderBlock[0]->filename)`
-- **AND** if the shader fails to load the section returns false
+- **THEN** the shader of the shader block is loaded from the data folder
+- **AND** if the shader fails to load the section fails to load
 
 ### Requirement: Shader asset location
 The section's shader SHALL be stored under the `resources/shaders/sections/drawParticleMorphing` folder, following the same convention as the other section shaders.
@@ -178,3 +179,4 @@ The section SHALL integrate with the existing section pipeline like any other dr
 - **WHEN** the editor publishes a `drawParticleMorphing` section
 - **THEN** the `.spo` file starts with `:::drawParticleMorphing` and contains the standard `id`, `start`, `end`, `enabled`, `layer`, `blend`, and `blendequation` headers followed by the script body
 - **AND** the script body contains the particle count parameter, the two model paths, the shader block, and the run expression
+

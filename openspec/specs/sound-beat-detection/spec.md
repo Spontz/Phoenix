@@ -1,7 +1,7 @@
 # sound-beat-detection Specification
 
 ## Purpose
-TBD - created by archiving change fix-sound-beat-detection. Update Purpose after archive.
+Define the audio-driven beat envelope and frequency-band levels that Phoenix exposes to sections.
 ## Requirements
 ### Requirement: Beat remains a normalized envelope
 Phoenix SHALL expose `beat` as a finite floating-point envelope in the inclusive range `[0.0, 1.0]`.

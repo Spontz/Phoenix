@@ -10,6 +10,7 @@
 
 #include "core/renderer/Viewport.h"
 #include "core/renderer/Camera.h"
+#include "core/renderer/DepthPreview.h"
 
 namespace Phoenix {
 
@@ -37,6 +38,9 @@ namespace Phoenix {
 			int32_t	currentRenderTime;
 		};
 
+		// Value of "fboAttachment" that selects the depth buffer, after the color attachments
+		static constexpr int32_t DEPTH_ATTACHMENT = -1;
+
 		struct FboGridProperties final {
 			ImVec2	windowPos;
 			ImVec2	windowSize;
@@ -45,6 +49,7 @@ namespace Phoenix {
 			int32_t	fboColumns = 1;		// Columns to display
 			int32_t	fboRows = 1;		// Rows to display
 			int32_t	fboAttachment = 0;	// Attachmet to display
+			bool	rawDepth = false;	// Show the stored depth values as they are
 		};
 
 		struct FboDetailProperties final {
@@ -54,6 +59,7 @@ namespace Phoenix {
 			int32_t	fboNum = 0;			// Number of FBO's
 			int32_t	fbo = 0;			// FBO to display
 			int32_t	fboAttachment = 0;	// Fbo Attachment to display
+			bool	rawDepth = false;	// Show the stored depth values as they are
 		};
 
 
@@ -137,9 +143,15 @@ namespace Phoenix {
 		RenderTime				m_render;
 		FboGridProperties		m_fboGrid;
 		FboDetailProperties		m_fbo;
+		DepthPreview			m_depthDetail;	// Depth images of the "Fbo detail" window
+		DepthPreview			m_depthGrid;	// Depth images of the "Fbo grid" window
 
 		// Static tooltip
 		void drawTooltip(const std::string_view tooltip);
+
+		// Moves through the color attachments and the depth buffer
+		static int32_t cycleAttachment(int32_t attachment, int32_t step, int32_t colorAttachments);
+		static void drawDepthTooltip(const DepthPreview& preview, GLuint depthTexture, bool raw);
 
 		// Fbo detail
 		void increaseFbo();

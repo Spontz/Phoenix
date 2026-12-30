@@ -18,7 +18,6 @@ To test a fix, use `Launcher_WD/data_templates_test` (its README lists what runs
 | 7 | Medium | `velX`, `velY`, `velZ` do nothing | Code |
 | 9 | Medium | Cameras in spline mode log an error | Seen |
 | 10 | Medium | `drawEmitterSceneEx` repeats the same pattern on every emitter | Code |
-| 11 | Medium | `03_pack_release.bat` uses an old folder | Code |
 | 12 | Low | Extra image and FBO particles are not drawn | Code |
 | 13 | Low | Fixed color function in `drawVolumeImage` | Code |
 | 14 | Low | Color of the `legacy` PBR shaders | Code |
@@ -92,14 +91,6 @@ To test a fix, use `Launcher_WD/data_templates_test` (its README lists what runs
 **Cause.** The randomness depends only on the particle number within its emitter, so every vertex of the model produces the same pattern.
 
 **Proposed fix.** Add `gl_PrimitiveIDIn` to the seed, as the `update.glsl` of `drawEmitterScene` does.
-
-### 11. `03_pack_release.bat` uses an old folder
-
-**Where it was seen.** In the repository notes (`AGENTS.md`) and in [03_pack_release.bat](../03_pack_release.bat).
-
-**Cause.** It points to `phoenix_vs2022`, and the project is now generated in `phoenix_vs2026`.
-
-**Proposed fix.** Change both paths.
 
 ## Low
 

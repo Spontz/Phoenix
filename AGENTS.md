@@ -9,13 +9,16 @@ Phoenix is a Windows-only C++ demo engine (OpenGL 4.6, MSVC `/std:c++latest`, CM
 - `Launcher` builds `Phoenix.exe`; it links the static `Engine` library. `Editor/` is a stub and is excluded from the build (root `CMakeLists.txt` has its `add_subdirectory` commented out).
 - CMake uses `file(GLOB_RECURSE)` over `Engine/src` and `Launcher/src`. After adding/removing a `.cpp` or `.h`, rerun `02_run_cmake.bat` (or CMake configure); otherwise the file is silently not compiled.
 - The VS debugger working directory is `Launcher_WD`, so a no-argument launch reads `Launcher_WD/data`. The README's manual launch uses `-WorkingDirectory .\Launcher -ArgumentList "-datafolder .\Launcher\data"`. Keep one data root per run; assets and scripts resolve relative to it.
-- `03_pack_release.bat` still hardcodes the old `phoenix_vs2022` output path. Update it or pack manually from `phoenix_vs2026`.
+- `03_pack_release.bat` compresses `phoenix_vs2026\Launcher\Release\Phoenix.exe` into `Phoenix_packed.exe` with UPX; build Release first.
 
 ## Runtime and script model
 
 - `data/config/*.spo` is loaded first as global config; then every `data/*.spo` is loaded as a section script. `.spo` is a line-based format (`id`, `start`, `end`, `layer`, `enabled`, `param`, `string`, `spline`, `[shader]`, `[expression:run]`).
 - A section script starts with `:::sectionType`; the type must exist in `SectionManager.cpp::kSectionInfo`. Adding a section requires three coordinated changes: the `SectionType` enum in `Engine/src/core/Section.h`, `instance_<name>()` in `Engine/src/sections/sections.h` plus its `.cpp`, and a `kSectionInfo` entry in `Engine/src/core/SectionManager.cpp`.
 - Shader files combine stages with line-leading `#type vertex|fragment|geometry|compute` directives. The parser only treats `#type` at the start of a line as a stage boundary and must preserve GLSL preprocessor directives.
+- A section's `load()` runs once; `init()` runs every time the demo enters its time range (play, seek, loop). Put one-time setup in `load()`.
+- Vertex attribute locations are fixed for all meshes, primitives and particles (`Engine/src/core/renderer/VertexLayout.h`) and shared with the Shader Editor; keep shaders aligned with them.
+- User documentation is in `docs/` (section reference, scripting, configuration, shaders) and known faults in `docs/TODO.md`. Update them when a section or shader input changes.
 - `slave 1` in `Launcher/data/config/control.spo` starts the editor API at `ws://127.0.0.1:29100/ws`. `tools/graphics-api-smoke.ps1` and `tools/runtime-loop-api-smoke.ps1` require a running slave instance.
 
 ## Gotchas

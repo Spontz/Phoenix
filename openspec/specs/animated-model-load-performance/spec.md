@@ -1,7 +1,7 @@
 # animated-model-load-performance Specification
 
 ## Purpose
-TBD - created by archiving change fix-animated-fbx-load-performance. Update Purpose after archive.
+Define bounded resource usage and correct output when Phoenix loads animated models.
 ## Requirements
 ### Requirement: Animated model loading has bounded resource usage
 Phoenix SHALL load the `planets.fbx` reference asset through the animated `drawScene` path without pathological elapsed time or transient memory growth.
