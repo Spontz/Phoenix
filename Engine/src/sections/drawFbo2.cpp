@@ -30,6 +30,7 @@ namespace Phoenix {
 		bool		m_bFullscreen = true;		// Draw Fbo at fullscreen?
 		bool		m_bFitToContent = false;	// Fit to content: true:respect fbo aspect ratio, false:stretch to viewport/quad
 		bool		m_bFilter = true;			// Use Bilinear filter?
+		GLuint		m_uSampler = 0;				// Applies the filter while the FBO is drawn
 
 		glm::vec3	m_vTranslation = { 0, 0, 0 };
 		glm::vec3	m_vRotation = { 0, 0, 0 };
@@ -59,6 +60,7 @@ namespace Phoenix {
 			delete m_pExprPosition;
 		if (m_pVars)
 			delete m_pVars;
+		glDeleteSamplers(1, &m_uSampler);	// Ignored if it was never created
 	}
 
 	bool sDrawFbo2::load()
@@ -94,6 +96,16 @@ namespace Phoenix {
 		m_pFbo = m_demo.m_fboManager.fbo[m_uFboNum];
 
 		m_fTexAspectRatio = static_cast<float>(m_pFbo->width) / static_cast<float>(m_pFbo->height);
+
+		// "fFilter" sets the filtering of this section, the FBO keeps the one of fbo_N_useFilter.
+		// A sampler replaces all the sampling state of the texture, so the clamping is set too.
+		if (m_uSampler == 0)	// load() runs again when the FBOs are resized
+			glCreateSamplers(1, &m_uSampler);
+		const GLint filter = m_bFilter ? GL_LINEAR : GL_NEAREST;
+		glSamplerParameteri(m_uSampler, GL_TEXTURE_MIN_FILTER, filter);
+		glSamplerParameteri(m_uSampler, GL_TEXTURE_MAG_FILTER, filter);
+		glSamplerParameteri(m_uSampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glSamplerParameteri(m_uSampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
 		// Load the Shader
 		m_pShader = m_demo.m_shaderManager.addShader(m_demo.m_dataFolder + shaderBlock[0]->filename);
@@ -178,11 +190,13 @@ namespace Phoenix {
 			});
 			m_pShader->setValue("screenTexture", m_iFboTexUnitID);
 			m_pFbo->bind_tex(m_iFboTexUnitID, m_uFboAttachment);
+			glBindSampler(m_iFboTexUnitID, m_uSampler);
 
 			// Set other shader variables values
 			m_pVars->setValues();
 			
 			m_demo.m_pRes->drawQuadFS(); // Draw a quad with the video
+			glBindSampler(m_iFboTexUnitID, 0);	// The sampler stays on the unit otherwise
 		}
 		// End evaluating blending and set render states back
 		EvalBlendingEnd();

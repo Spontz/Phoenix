@@ -12,8 +12,8 @@ fClearDepthBuffer 0
 fFullscreen 0
 ; 1 = keep the FBO aspect ratio, 0 = stretch
 fFitToContent 1
-; Required but not used: filtering is set by fbo_N_useFilter in graphics.spo
-fFilter 0
+; 1 = bilinear filtering, 0 = no filtering (pixelated)
+fFilter 1
 
 [shader]
 ; The engine sends "screenTexture" (the FBO) and "model", "view", "projection"

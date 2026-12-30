@@ -84,7 +84,7 @@ This is an excerpt: **all 25 FBOs (0 to 24) must be defined**. Start from the fi
 | `fbo_N_width`, `fbo_N_height` | Size of FBO `N` (20 to 24) |
 | `fbo_N_format` | `RGB`, `RGBA`, `RGB_16F`, `RGBA_16F`, `RGB_32F`, `RGBA_32F`, `RG_16F` or `DEPTH` |
 | `fbo_N_colorAttachments` | Number of color textures (1 to 4) |
-| `fbo_N_useFilter` | Bilinear filtering when the FBO is sampled |
+| `fbo_N_useFilter` | Bilinear filtering when the FBO is sampled (`drawFbo2` uses its own `fFilter`) |
 | `volume3d_count` | Number of runtime 3D textures |
 | `volume3d_width`, `volume3d_height`, `volume3d_depth` | Size of each one |
 | `volume3d_format` | `R16F`, `R32F`, `RGBA16F` or `RGBA32F` |

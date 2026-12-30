@@ -16,7 +16,6 @@ To test a fix, use `Launcher_WD/data_templates_test` (its README lists what runs
 | 4 | High | Release hung once | Unknown cause |
 | 6 | Medium | `nP` is one behind in `drawParticles` | Seen |
 | 7 | Medium | `velX`, `velY`, `velZ` do nothing | Code |
-| 8 | Medium | `fFilter` does nothing in `drawFbo2` | Code |
 | 9 | Medium | Cameras in spline mode log an error | Seen |
 | 10 | Medium | `drawEmitterSceneEx` repeats the same pattern on every emitter | Code |
 | 11 | Medium | `03_pack_release.bat` uses an old folder | Code |
@@ -77,14 +76,6 @@ To test a fix, use `Launcher_WD/data_templates_test` (its README lists what runs
 **Cause.** The variables are registered in [drawEmitterScene.cpp](../Engine/src/sections/drawEmitterScene.cpp) and [drawEmitterSpline.cpp](../Engine/src/sections/drawEmitterSpline.cpp), but their value never reaches a shader.
 
 **Proposed fix.** Send them as `uniform vec3 u_v3Velocity` and add them to the velocity of each particle at birth in the `update.glsl` shaders. With a value of 0 the result does not change. Do not remove the variables: scripts that assign them would stop compiling.
-
-### 8. `fFilter` does nothing in `drawFbo2`
-
-**Where it was seen.** While documenting the section.
-
-**Cause.** [drawFbo2.cpp](../Engine/src/sections/drawFbo2.cpp) reads the parameter into `m_bFilter` and only shows it in the debug panel. Filtering is decided by `fbo_N_useFilter`.
-
-**Proposed fix.** Apply it with a sampler object (`glBindSampler`) while drawing. Do not remove the parameter: existing scripts would break.
 
 ### 9. Cameras in spline mode log an error
 

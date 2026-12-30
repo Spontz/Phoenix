@@ -124,7 +124,7 @@ Like [drawImage](images-and-quads.md#drawimage), but the texture is an FBO attac
 | `fClearDepthBuffer` | Clear the depth buffer first |
 | `fFullscreen` | `1` covers the screen, `0` uses the [position variables](images-and-quads.md) |
 | `fFitToContent` | Keep the FBO aspect ratio |
-| `fFilter` | Required but not used: filtering is set by `fbo_N_useFilter` |
+| `fFilter` | `1` bilinear filtering, `0` no filtering (pixelated). It applies to this section only, whatever `fbo_N_useFilter` says |
 
 One `[shader]` block and an `[expression:run]` block. Extra constants: `fboWidth`, `fboHeight`. The FBO is sent as `screenTexture`.
 
