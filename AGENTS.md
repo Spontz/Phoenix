@@ -6,7 +6,7 @@ Phoenix is a Windows-only C++ demo engine (OpenGL 4.6, MSVC `/std:c++latest`, CM
 
 - First-time setup or dependency refresh: `00_bootstrap_install.bat` / `00_bootstrap_update.bat`. Both install vcpkg packages and regenerate `phoenix_vs2026` with the `Visual Studio 18 2026` generator, `x64-windows`, and `BUILD_SHARED_LIBS=ON`. They delete/recreate `vcpkg` or the build tree, so do not run them casually during incremental work.
 - Incremental build (verified): `cmake --build phoenix_vs2026 --config Debug --target Launcher`
-- `Launcher` builds `Phoenix.exe`; it links the static `Engine` library. `Editor/` is a stub and is excluded from the build (root `CMakeLists.txt` has its `add_subdirectory` commented out).
+- `Launcher` builds `Phoenix.exe`; it links the static `Engine` library.
 - CMake uses `file(GLOB_RECURSE)` over `Engine/src` and `Launcher/src`. After adding/removing a `.cpp` or `.h`, rerun `02_run_cmake.bat` (or CMake configure); otherwise the file is silently not compiled.
 - The VS debugger working directory is `Launcher_WD`, so a no-argument launch reads `Launcher_WD/data`. The README's manual launch uses `-WorkingDirectory .\Launcher -ArgumentList "-datafolder .\Launcher\data"`. Keep one data root per run; assets and scripts resolve relative to it.
 - `03_pack_release.bat` compresses `phoenix_vs2026\Launcher\Release\Phoenix.exe` into `Phoenix_packed.exe` with UPX; build Release first.

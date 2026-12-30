@@ -1,6 +1,53 @@
 # Phoenix :: Spontz demo Engine
 Welcome to the infamous Phoenix :: Spontz demoengine. Be aware that each line of this code has been written with tons of suffering and [untamed indomitus nighly] pain. Please take into consideration that this could (would) extent to you if you decide to take a look.
 
+<p align="center">
+  <img src="img/screenshots/pbr_car.jpg" alt="Roadster with PBR materials and bloom">
+</p>
+
+## Screenshots
+
+All of them are frames rendered by Phoenix. New here? Read [How Phoenix works](docs/how-it-works.md).
+
+<table>
+  <tr>
+    <td width="50%"><img src="img/screenshots/city_aerial.jpg" alt="Night city seen from above"><br><sub>glTF scene seen through its own camera, with bloom</sub></td>
+    <td width="50%"><img src="img/screenshots/city_flight.jpg" alt="Flight between neon towers"><br><sub>Emissive PBR materials and animated model camera</sub></td>
+  </tr>
+  <tr>
+    <td><img src="img/screenshots/metaballs.jpg" alt="Liquid metal metaballs"><br><sub>Ray marched metaballs in a <code>drawQuad</code> shader</sub></td>
+    <td><img src="img/screenshots/mandelbulb.jpg" alt="Colored Mandelbulb fractal"><br><sub>Ray marched Mandelbulb fractal</sub></td>
+  </tr>
+  <tr>
+    <td><img src="img/screenshots/particles.jpg" alt="Car made of colored particles"><br><sub><code>drawParticleMorphing</code>: 220,000 particles turning a city into a car</sub></td>
+    <td><img src="img/screenshots/depth_of_field.jpg" alt="Car cockpit with depth of field"><br><sub>Depth of field post-processing</sub></td>
+  </tr>
+  <tr>
+    <td><img src="img/screenshots/comic.jpg" alt="Car with a comic look"><br><sub>Comic post-processing from color and depth</sub></td>
+    <td><img src="img/screenshots/hologram.jpg" alt="Car as a hologram"><br><sub>Hologram post-processing</sub></td>
+  </tr>
+</table>
+
+### Inside the engine
+
+The debug menus show what your demo is doing while it runs.
+
+<table>
+  <tr>
+    <td width="50%"><img src="img/screenshots/engine_fbos.jpg" alt="Grid of FBOs"><br><sub>All the framebuffers at once</sub></td>
+    <td width="50%"><img src="img/screenshots/engine_depth.jpg" alt="Depth buffer viewer"><br><sub>One framebuffer in detail, here its depth buffer</sub></td>
+  </tr>
+  <tr>
+    <td><img src="img/screenshots/engine_sections.jpg" alt="Stack of running sections"><br><sub>Running sections, in execution order</sub></td>
+    <td><img src="img/screenshots/engine_sound.jpg" alt="Audio spectrum analyzer"><br><sub>Audio spectrum and beat detection</sub></td>
+  </tr>
+  <tr>
+    <td><img src="img/screenshots/engine_stats.jpg" alt="Frame time graph and settings"><br><sub>Frame time graph and engine settings</sub></td>
+    <td><img src="img/screenshots/engine_menu.jpg" alt="Debug menu"><br><sub>Every panel has a menu entry and a key</sub></td>
+  </tr>
+</table>
+
+## About
 This demo engine is an old piece of software that has undergone several heavy updates since its original C version. We have released about twenty demos with it. Main efforts come from:
 
 * Kolian: The main developer of the original 'Inferno/Dragon' Spontz demoengine.
@@ -18,14 +65,14 @@ Phoenix currently uses the following libraries and frameworks:
 * GLFW: window creation, OpenGL context, and input handling. https://github.com/glfw/glfw
 * GLAD: OpenGL function loader used to access runtime driver APIs. https://glad.dav1d.de
 * GLM: math types and operations (vectors, matrices, transforms, quaternions). https://github.com/g-truc/glm
-* Dear ImGui: in-engine/editor debug and tooling UI. https://github.com/ocornut/imgui
+* Dear ImGui: in-engine debug and tooling UI. https://github.com/ocornut/imgui
 * Assimp: import of 3D assets and scene data. https://github.com/assimp/assimp
 * stb (stb_image): image loading for textures and cubemaps. https://github.com/nothings/stb
 * FFmpeg: video decoding and encoding pipeline (playback + streaming support). https://github.com/FFmpeg/FFmpeg
 * miniaudio: audio playback/runtime audio backend. https://miniaud.io
 * kissfft: FFT analysis utilities used by audio/reactive workflows. https://github.com/mborgerding/kissfft
 * exprtk: runtime math expression parsing/evaluation used by section scripting. https://github.com/ArashPartow/exprtk
-* uWebSockets: HTTP/WebSocket server for the editor API bridge (Cacablu <-> Phoenix). https://github.com/uNetworking/uWebSockets
+* uWebSockets: HTTP/WebSocket server of the editor API. https://github.com/uNetworking/uWebSockets
 * LibDataChannel: WebRTC transport stack used by framebuffer streaming. https://github.com/paullouisageneau/libdatachannel
 
 ## Instructions (Windows)
@@ -45,7 +92,9 @@ Use one of these bootstrap scripts depending on your situation:
 
 After running either script, open the generated solution in `phoenix_vs2026` and build with Visual Studio.
 
-## Debug launch with Cacablu
+## Editor
+
+The editor that works with this engine is [Cacablu](https://github.com/Spontz/Cacablu). To connect it, `Launcher\data\config\control.spo` must contain `slave 1`, so that Phoenix listens on `127.0.0.1:29100`.
 
 When launching the Debug build outside Visual Studio, always use the same working directory configured by CMake and pass the matching data folder explicitly:
 
@@ -56,12 +105,11 @@ Start-Process `
   -ArgumentList "-datafolder `".\Launcher\data`""
 ```
 
-`Launcher\data\config\control.spo` must contain `slave 1` for the editor API to listen on `127.0.0.1:29100`.
-
 ## Documentation
 
 The [docs](docs/README.md) folder explains how to write a demo:
 
+* [How Phoenix works](docs/how-it-works.md): start here. Sections, the timeline and how you build the rendering pipeline, explained from scratch.
 * [Scripting](docs/scripting.md): `.spo` format, expressions, shader uniforms and splines.
 * [Configuration](docs/configuration.md): `control.spo`, `graphics.spo` and `loader.spo`.
 * [Section reference](docs/README.md#section-reference): what each section does, its parameters and variables, and examples.
@@ -150,16 +198,6 @@ uniform sampler2D iChannel2 fbo0 MIPMAP
 ```
 
 `ATTACHMENT:DEPTH` samples the FBO depth and `MIPMAP` a mipmapped copy of its color; sampler names are free. The engine also fills `iProjection`, `iInverseProjection`, `iView`, `iInverseView`, `iCameraRange`, `iSceneDepthRange` and `iSceneRadius` from the camera and models drawn earlier in the frame.
-
-# Screenshots
-
-<p align="center">
-  <img src="img/engine.png">
-  <img src="img/engine_glow.png">
-  <img src="img/engine_raymatching.png">
-  <img src="img/engine_envMap.png">
-  <img src="img/engine_anim.png">
-</p>
 
 
 <p align="center">

@@ -25,6 +25,7 @@ To test a fix, use `Launcher_WD/data_templates_test` (its README lists what runs
 | 21 | Low | The shininess of OBJ files is ignored | Seen |
 | 22 | Medium | The editor API answers `200 OK` to failed requests | Seen |
 | 23 | Low | `graphics-api-smoke.ps1` stops before testing anything | Seen |
+| 24 | Medium | Some post-processing shaders zoom in when the FBO they draw into is smaller than the one they read | Seen |
 
 ---
 
@@ -143,6 +144,14 @@ To test a fix, use `Launcher_WD/data_templates_test` (its README lists what runs
 **Cause.** The script assigns `requestId` to the object returned by `GET /api/graphics`, which does not have that property.
 
 **Proposed fix.** Add it with `Add-Member -NotePropertyName requestId`.
+
+### 24. Post-processing shaders and FBOs of different sizes
+
+**Where it was seen.** In the FBO grid: `post_comic`, `post_debug_normals` and `post_edges` drawn into a half size FBO, reading a full size one, show only a corner of the picture.
+
+**Cause.** They read with `texelFetch` using pixel coordinates of the output as if they were pixels of the input. The same pattern is in `post_ssao`, `post_fog`, `post_depth_contours` and `post_depth_of_field`. In the Shader Editor both sizes always match.
+
+**Proposed fix.** Compute the input pixel from `uv * textureSize(iChannelN, 0)`, or sample with `texture`.
 
 ## Shader Editor (`C:\CODE\ShaderEditor-AI`)
 
