@@ -1,9 +1,21 @@
+; Global demo settings. One "name value" pair per line; comments start with ';'
+
+; Window title
 demo_name Phoenix demo engine
+; 1 = show the debug overlay, write demo_log.txt and pause at the end instead of closing
 debug 1
+; Draw a reference grid in debug mode
 debugEnableFloor 1
+; 1 = restart the demo when it reaches the end
 loop 1
+; 1 = enable audio
 sound 1
+; Demo time range, in seconds
 demo_start 0.0
 demo_end 50
+; Tempo used by the "beatPhase" variable
+demo_bpm 120
+; 1 = enable the editor API at ws://127.0.0.1:29100/ws and load every section
 slave 1
-log_detail 4
+; Log detail: 0 = nothing, 1 = important, 2 = more, 3 = everything
+log_detail 3

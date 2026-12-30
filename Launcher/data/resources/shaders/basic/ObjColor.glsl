@@ -1,5 +1,5 @@
 #type vertex
-#version 330 core
+#version 460 core
 layout (location = 0) in vec3 aPos;
 
 uniform mat4 model;
@@ -12,7 +12,7 @@ void main()
 }  
 
 #type fragment
-#version 330 core
+#version 460 core
 out vec4 FragColor;
 
 uniform vec3 color;

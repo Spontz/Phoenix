@@ -1,5 +1,5 @@
 #type vertex
-#version 450 core
+#version 460 core
 layout (location = 11) in int Type;
 layout (location = 12) in int ID;
 layout (location = 0) in vec3 InitPosition;
@@ -23,8 +23,6 @@ out VS_OUT
 
 void main(void)
 {
-	// Get particle ID between 0 and 1
-	float fParticleID = float(ID)/float(iNumParticlesPerEmitter);
 	// Calculate the age of the particle, given the current time
 	float IntervalEmission = Life/float(iNumParticlesPerEmitter); // time between particles = particleLife/numParticles
 	float emissionTime = float(ID) * IntervalEmission; // Time that the particle should be emitted
@@ -49,7 +47,7 @@ void main(void)
 
 
 #type geometry
-#version 450 core
+#version 460 core
 
 layout(points) in;
 layout(triangle_strip) out;
@@ -106,7 +104,7 @@ void main()
 }
 
 #type fragment
-#version 450 core
+#version 460 core
 layout (location = 0) out vec4 FragColor;
 
 uniform sampler2D partTexture;

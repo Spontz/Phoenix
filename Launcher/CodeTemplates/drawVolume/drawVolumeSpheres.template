@@ -1,18 +1,26 @@
-; Draws a Volume with 3D spheres inside a cube
+; drawVolume with animated 3D spheres.
+; Use blend mode ONE ONE_MINUS_SRC_ALPHA.
 
+; 1 = clear the depth buffer before drawing
 fEnableDepthBufferClearing 0
+; 1 = draw without depth test
 fDisableDepthTest 0
+; 1 = do not write to the depth buffer
 fDisableDepthMask 1
+; 1 = draw as wireframe
 fEnableDrawWireframe 0
 
 [shader]
 path /resources/shaders/sections/drawVolume/drawVolume-spheres.glsl
-uniform vec3 uCameraPos v1:=cam_posX;v2:=cam_posY;v3:=cam_posZ;
-uniform vec3 u_colorTint v1:=0.7;v2:=0.2;v3:=0.1;
-uniform float u_density v1:=1;
+; Color of the spheres
+uniform vec3 u_colorTint v1:=0.7; v2:=0.2; v3:=0.1;
+; Opacity of the spheres
+uniform float u_density v1:=10;
+; Animation time
 uniform float time v1:=t;
 
 [expression:run]
+; Position, rotation (degrees) and scale of the cube
 tx:=0; ty:=0; tz:=0;
-rx:=0; ry:=0; rz:=0;
+rx:=0; ry:=t*20; rz:=0;
 sx:=1; sy:=1; sz:=1;

@@ -1,6 +1,6 @@
 #type vertex
-#version 330 core
-layout (location = 0) in vec2 aPos;
+#version 460 core
+layout (location = 0) in vec3 aPos;
 layout (location = 2) in vec2 aTexCoords;
 
 out vec2 TexCoords;
@@ -12,7 +12,7 @@ void main()
 }  
 
 #type fragment
-#version 330 core
+#version 460 core
 out vec4 FragColor;
 
 in vec2 TexCoords;

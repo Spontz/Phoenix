@@ -1,22 +1,18 @@
-; NOTE: USE Blending mode "ONE - ZERO", or "ONE - ONE_MINUS_SRC_ALPHA" for better results
+; efxAccum: mixes each frame with the previous ones, leaving trails.
+; Draw the scene into the FBO first (fboBind ... fboUnbind) and use a higher layer.
 
-; Accumulation buffer effect
-
-; Clear the screen buffer before restoring? (1=yes, 0=no)
+; 1 = clear the color buffer before drawing
 fClearScreenBuffer 1
-
-; Clear the depth buffer after restoring? (1=yes, 0=no)
+; 1 = clear the depth buffer before drawing
 fClearDepthBuffer 1
-
-; Fbo unit to apply the effect
+; FBO with the current frame
 fFboUnit 0
 
 [shader]
 path /resources/shaders/sections/efxAccum.glsl
 
 [expression:run]
-; Accumulation influence for source image (fbo) and Accumulation (both from 0 to 1)
-SourceInfluence:=0.1;
-AccumInfluence:=0.05;
-
-
+; How much the new frame adds (0 to 1)
+SourceInfluence:=0.2;
+; How fast the old image fades (0 to 1)
+AccumInfluence:=0.2;

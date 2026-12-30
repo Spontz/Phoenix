@@ -1,18 +1,15 @@
-; NOTE: USE Blending mode "ONE - ZERO", or "ONE - ONE_MINUS_SRC_ALPHA" for better results
+; efxBlur: gaussian blur of an FBO, in alternating horizontal and vertical passes.
 
-; Blur's & Glow's the input FBO with a high quality blur! :)
-
-; Clear the screen buffer before restoring? (1=yes, 0=no)
+; 1 = clear the color buffer before drawing
 fClearScreenBuffer 1
-
-; Clear the depth buffer after restoring? (1=yes, 0=no)
+; 1 = clear the depth buffer before drawing
 fClearDepthBuffer 1
-
-; Fbo unit to apply the effect
+; FBO to blur
 fFboUnit 0
 
 [shader]
 path /resources/shaders/sections/efxBlur.glsl
 
 [expression:run]
-BlurAmount:=10.0;
+; Number of blur passes: more passes blur more and cost more
+BlurAmount:=10;

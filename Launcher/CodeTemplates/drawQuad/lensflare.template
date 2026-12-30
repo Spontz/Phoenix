@@ -1,26 +1,24 @@
-; Draws a quad in fullscreen
+; drawQuad with a lens flare. It does not read any texture: it is added on top of the
+; current image. Set the section blend mode to ONE ONE.
 
-; Clear the screen buffer before restoring? (1=yes, 0=no)
-fClearScreenBuffer 1
-
-; Clear the depth buffer before restoring? (1=yes, 0=no)
-fClearDepthBuffer 1
+; 1 = clear the color buffer before drawing (0 to add the flare over the scene)
+fClearScreenBuffer 0
+; 1 = clear the depth buffer before drawing
+fClearDepthBuffer 0
 
 [shader]
-path /resources/shaders/lensflare/lensflare.glsl
-
+path /resources/shaders/postprocessing/post_lensflare.glsl
+; Number of rays, their sharpness, rotation and intensity
 uniform float numRays v1:=10;
 uniform float raysDefinition v1:=10;
 uniform float raysRotation v1:=0;
 uniform float raysIntensity v1:=0.3;
-
-uniform vec3 glareColor v1:=0.4;v2:=0.25;v3:=0.2;
+; Color of the glare and number of flares
+uniform vec3 glareColor v1:=0.4; v2:=0.25; v3:=0.2;
 uniform float flareCount v1:=12;
-
+; Size, position (from the center of the screen) and color of the sun
 uniform float sunSize v1:=0.1;
-uniform vec2 sunPosition v1:=0.3;v2:=0.3;
-uniform vec3 sunColor v1:=0.5;v2:=0.5;v3:=0.5;
-
-uniform float gain v1:=0.5 + beat;
-
-uniform float aspectRatio v1:=aspectRatio;
+uniform vec2 sunPosition v1:=0.3; v2:=0.3;
+uniform vec3 sunColor v1:=0.5; v2:=0.5; v3:=0.5;
+; Global intensity
+uniform float gain v1:=0.5+beat;

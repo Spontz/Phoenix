@@ -1,5 +1,5 @@
 #type vertex
-#version 440 core
+#version 460 core
 layout (location = 11) in int Type;
 layout (location = 12) in int ID;
 layout (location = 0) in vec3 InitPosition;
@@ -8,7 +8,6 @@ layout (location = 1) in vec4 InitColor;
 layout (location = 9) in float Life;
 
 uniform mat4 m4ViewModel; // view x Model matrix
-uniform float fTime;
 
 out VS_OUT
 {
@@ -27,7 +26,7 @@ void main(void)
 
 
 #type geometry
-#version 440 core
+#version 460 core
 
 layout(points) in;
 layout(triangle_strip) out;
@@ -87,7 +86,7 @@ void main()
 }
 
 #type fragment
-#version 440 core
+#version 460 core
 layout (location = 0) out vec4 FragColor;
 
 uniform sampler2D partTexture;

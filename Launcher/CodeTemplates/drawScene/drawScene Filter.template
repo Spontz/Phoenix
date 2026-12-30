@@ -1,1 +1,43 @@
-; Specify the model to load and the shader to applysModelFilePath /pool/models/nanosuit/nanosuit.objfEnableDepthBufferClearing 0fDisableDepthTest 0fDisableDepthMask 0fEnableDrawWireframe 0; Animation support for objects, bones and camerasfEnableAnimation 0fAnimationNumber 0[shader]path /pool/models/nanosuit/lightingWithFilter.glsluniform vec3 light[0].Position v1:=1*sin(t/2);v2:=1*cos(t/2);v3:=3;uniform vec3 light[0].Color v1:=1*beat;v2:=0.3;v3:=0.7;uniform vec3 light[1].Position v1:=1*sin(t/2);v2:=3;v3:=1*cos(t/2);uniform vec3 light[1].Color v1:=0.3;v2:=1*beat;v3:=0.7;uniform float ambientObjectStrenght v1:=0.01;[expression:run]; Object position: (tx,ty,tz),(rx,ry,rz)(sx,sy,sz); Animation time: (AnimationTime); Camera Number: (CameraNumber)tx:=0; ty:=-10; tz:=-10;rx:=0; ry:=180*sin (t); rz:=0;sx:=1; sy:=1; sz:=1;; Wich camera to use? (-1 means no camera used)CameraNumber:=-1;; Animation time (normally 't')AnimationTime:=0;
+; drawScene with a noise distortion filter: the surface waves, dissolves and glows.
+
+; Model file
+sModelFilePath /pool/models/nanosuit/nanosuit.obj
+
+; 1 = clear the depth buffer before drawing
+fEnableDepthBufferClearing 0
+; 1 = draw without depth test
+fDisableDepthTest 0
+; 1 = do not write to the depth buffer
+fDisableDepthMask 0
+; 1 = draw as wireframe
+fEnableDrawWireframe 0
+; 1 = play the model animation
+fEnableAnimation 0
+; Animation to play (starts at 0)
+fAnimationNumber 0
+
+[shader]
+path /resources/shaders/sections/drawScene/model_noise_distortion_material.glsl
+; Size and speed of the noise (use a lower scale for large models)
+uniform float noiseScale v1:=2.5;
+uniform float noiseSpeed v1:=0.4;
+; Vertex displacement in model units, 0 disables it
+uniform float distortionAmplitude v1:=0.12+0.1*beat;
+; 0 = solid, 1 = the whole surface is dissolved
+uniform float dissolveAmount v1:=0.5-0.5*cos(t*0.5);
+; Glowing border of the holes
+uniform float edgeWidth v1:=0.035;
+uniform vec3 edgeColor v1:=0.85; v2:=0.92; v3:=1.0;
+uniform float edgeStrength v1:=0.5;
+; Distortion of the textures
+uniform float uvDistortion v1:=0.025;
+
+[expression:run]
+; Position, rotation (degrees) and scale of the model
+tx:=0; ty:=-10; tz:=-10;
+rx:=0; ry:=180*sin(t/2); rz:=0;
+sx:=1; sy:=1; sz:=1;
+; Camera stored in the model file (-1 = use the active camera)
+CameraNumber:=-1;
+; Animation time in seconds, usually t
+AnimationTime:=t;

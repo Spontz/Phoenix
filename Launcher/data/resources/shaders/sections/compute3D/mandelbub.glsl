@@ -1,5 +1,5 @@
 #type compute
-#version 450
+#version 460 core
 
 layout(
     local_size_x = 8,
@@ -34,14 +34,9 @@ const float MB_BAILOUT = 2.0;
 // ANIMATION
 // ============================================================
 
-// Time.
-//
-// Set this to the value coming from your engine when you
-// want animation.
-//
-// For now it is a constant so the shader works standalone.
-const float ANIMATION_TIME = 0.0;
-//uniform float ANIMATION_TIME;
+// Time. It is 0 (static) unless the script sets it, for example:
+//     uniform float ANIMATION_TIME v1:=t;
+uniform float ANIMATION_TIME = 0.0;
 
 
 // Amount by which the power is animated.

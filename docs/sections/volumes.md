@@ -4,7 +4,7 @@
 
 Volumes are ray marched by the fragment shader inside a cube from -0.5 to 0.5 that your expression places in the scene.
 
-`drawVolume` and `drawVolumeImage` send `model`, `view`, `projection` and `invModel`. Use alpha blending (`blend SRC_ALPHA ONE_MINUS_SRC_ALPHA`) to see through the volume. Their expression variables are `tx`, `ty`, `tz`, `rx`, `ry`, `rz` (degrees), `sx`, `sy`, `sz`, and they need an `[expression:run]` block.
+`drawVolume` and `drawVolumeImage` send `model`, `view`, `projection` and `invModel`. To see through the volume use `blend ONE ONE_MINUS_SRC_ALPHA`: the bundled shaders output premultiplied alpha. Their expression variables are `tx`, `ty`, `tz`, `rx`, `ry`, `rz` (degrees), `sx`, `sy`, `sz`, and they need an `[expression:run]` block.
 
 Runtime 3D textures are created from the `volume3d_*` settings of [graphics.spo](../configuration.md#graphicsspo) and are numbered from `0`.
 
@@ -32,7 +32,7 @@ start 0
 end 8
 enabled 1
 layer 1
-blend SRC_ALPHA ONE_MINUS_SRC_ALPHA
+blend ONE ONE_MINUS_SRC_ALPHA
 
 fClearDepthBuffer 0
 fDisableDepthTest 0
@@ -87,7 +87,7 @@ start 0
 end 8
 enabled 1
 layer 2
-blend SRC_ALPHA ONE_MINUS_SRC_ALPHA
+blend ONE ONE_MINUS_SRC_ALPHA
 
 fClearDepthBuffer 0
 fDisableDepthTest 0
@@ -131,7 +131,7 @@ start 0
 end 8
 enabled 1
 layer 1
-blend SRC_ALPHA ONE_MINUS_SRC_ALPHA
+blend ONE ONE_MINUS_SRC_ALPHA
 
 fClearDepthBuffer 0
 fDisableDepthTest 0

@@ -60,6 +60,9 @@ namespace Phoenix {
 		// Load parameters
 		render_clearDepth = static_cast<bool>(param[0]);
 		render_drawWireframe = static_cast<bool>(param[1]);
+		// The sky is the background: do not write depth, so it stays at exactly 1.0. Rounding
+		// left some sky pixels just below it, and depth based effects flickered
+		render_disableDepthMask = true;
 
 		// Load the 6 textures of our cubemap
 		std::vector<std::string> faces{ m_demo.m_dataFolder + strings[0], m_demo.m_dataFolder + strings[1], m_demo.m_dataFolder + strings[2],

@@ -1,5 +1,5 @@
 #type vertex
-#version 450 core
+#version 460 core
 layout (location = 11) in int Type;
 layout (location = 12) in int ID;
 layout (location = 0) in vec3 InitPosition;	// Source position
@@ -49,7 +49,7 @@ void main(void)
 
 
 #type geometry
-#version 450 core
+#version 460 core
 
 layout(points) in;
 layout(triangle_strip) out;
@@ -106,7 +106,7 @@ void main()
 }
 
 #type fragment
-#version 450 core
+#version 460 core
 layout (location = 0) out vec4 FragColor;
 
 uniform sampler2D partTexture;

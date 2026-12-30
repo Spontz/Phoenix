@@ -1,12 +1,21 @@
 :::loading
 id loader
-sFirstImage /resources/loading/loadingback.jpg
-sLastImage /resources/loading/loadingfront.jpg
-sLoadingBarImage /resources/loading/loadingbar.jpg
 
-;Visible values are from -1.0 to 1.0
-fBarStartPositionX -0.164
-fBarStartPositionY -0.379167
-fBarEndPositionX 0.21875
-fBarEndPositionY -0.379167
-fBarSWidth 0.04
+; Loading screen (copy it to config/loader.spo). Parameters are read by order.
+
+; Image shown at the start (fades out)
+sBackImage /resources/loading/loadingback.jpg
+; Image shown at the end (fades in)
+sFrontImage /resources/loading/loadingfront.jpg
+; Image of the progress bar
+sBarImage /resources/loading/loadingbar.jpg
+
+; Screen coordinates go from -1.0 to 1.0, with Y up
+; Start point of the progress bar
+fBarStartX -0.164
+fBarStartY -0.379167
+; End point of the progress bar
+fBarEndX 0.21875
+fBarEndY -0.379167
+; Height of the progress bar
+fBarHeight 0.04

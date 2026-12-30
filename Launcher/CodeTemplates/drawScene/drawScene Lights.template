@@ -1,1 +1,38 @@
-; Specify the model to load and the shader to applysModelFilePath /pool/models/nanosuit/nanosuit.objfEnableDepthBufferClearing 0fDisableDepthTest 0fDisableDepthMask 0fEnableDrawWireframe 0; Animation support for objects, bones and camerasfEnableAnimation 0fAnimationNumber 0[shader]path /pool/models/nanosuit/nanosuitLights.glsluniform float ambientStrength v1:=0.1;uniform float specularStrength v1:=0.5+2*beat;uniform vec3 lightPos v1:=3*sin(t);v2:=2*cos(t);v3:=1; uniform vec3 lightColor v1:=1;v2:=1;v3:=1;uniform vec3 viewPos v1:=cam_posX;v2:=cam_posY;v3:=cam_posZ; [expression:run]; Object position: (tx,ty,tz),(rx,ry,rz)(sx,sy,sz); Animation time: (AnimationTime); Camera Number: (CameraNumber)tx:=0; ty:=-6; tz:=-3;rx:=0; ry:=180*sin(t); rz:=0;sx:=0.5; sy:=0.5; sz:=0.5;; Wich camera to use? (-1 means no camera used)CameraNumber:=-1;; Animation time (normally 't')AnimationTime:=0;
+; drawScene lit by engine light 0: add a "light" section (fLightNumber 0) on a lower layer.
+
+; Model file
+sModelFilePath /pool/models/nanosuit/nanosuit.obj
+
+; 1 = clear the depth buffer before drawing
+fEnableDepthBufferClearing 0
+; 1 = draw without depth test
+fDisableDepthTest 0
+; 1 = do not write to the depth buffer
+fDisableDepthMask 0
+; 1 = draw as wireframe
+fEnableDrawWireframe 0
+; 1 = play the model animation
+fEnableAnimation 0
+; Animation to play (starts at 0)
+fAnimationNumber 0
+
+[shader]
+path /resources/shaders/sections/drawScene/model_mega_material.glsl
+; Position and color of engine light 0
+uniform vec3 lightPosition v1:=light0_posX; v2:=light0_posY; v3:=light0_posZ;
+uniform vec3 lightColor v1:=light0_colDifR; v2:=light0_colDifG; v3:=light0_colDifB;
+; 0 = the light is a point in the scene, 1 = lightPosition is a direction
+uniform int directionalLight v1:=0;
+; Intensity of the light and strength of the ambient light
+uniform float lightIntensity v1:=3.4+2*beat;
+uniform float ambientStrength v1:=1.0;
+
+[expression:run]
+; Position, rotation (degrees) and scale of the model
+tx:=0; ty:=-6; tz:=-3;
+rx:=0; ry:=180*sin(t); rz:=0;
+sx:=0.5; sy:=0.5; sz:=0.5;
+; Camera stored in the model file (-1 = use the active camera)
+CameraNumber:=-1;
+; Animation time in seconds, usually t
+AnimationTime:=t;

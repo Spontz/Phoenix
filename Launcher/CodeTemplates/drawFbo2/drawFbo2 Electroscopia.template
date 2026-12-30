@@ -1,31 +1,33 @@
-; Draws an FBO with the specified shader
+; drawFbo2 with the electroscopia transition: the FBO is revealed from left to right.
+; In mode 0 use blend mode ONE ONE_MINUS_SRC_ALPHA.
 
+; FBO to draw (0 to 24)
 fFbo 0
+; Color attachment of the FBO (starts at 0)
 fFboAttachment 0
-
-sShaderPath /resources/shaders/sections/drawFbo2-electroscopia.glsl
-
+; 1 = clear the color buffer before drawing
 fClearScreenBuffer 0
+; 1 = clear the depth buffer before drawing
 fClearDepthBuffer 0
-
+; 1 = cover the screen, 0 = place the quad with the expression variables
 fFullscreen 0
+; 1 = keep the FBO aspect ratio, 0 = stretch
 fFitToContent 1
+; Required but not used: filtering is set by fbo_N_useFilter in graphics.spo
 fFilter 0
 
 [shader]
-path /resources/shaders/sections/drawFbo2-electroscopia.glsl
-; The fbo is sent to "uniform Sampler2D screenTexture"
-; The matrix are sent to "uniform mat4 model/view/projection"
+path /resources/shaders/postprocessing/post_electroscopia.glsl
+; Left and right edge of the visible part, from 0 to 1
 uniform float minXDraw v1:=0;
 uniform float maxXDraw v1:=t/tend;
+; Width of the fading front (mode 0)
 uniform float tolerance v1:=0.05;
-; 0 - gradient / 1- electroscopia
+; 0 = soft gradient front, 1 = stretched edges (electrophoresis)
 uniform float drawMode v1:=1;
 
-
 [expression:run]
-; FBO position: (tx,ty,tz),(rx,ry,rz)(sx,sy,sz)
-; FBO sizes are captured in variables: (fboWidth) and (fboHeight)
+; Position, rotation (degrees) and size of the quad (used when fFullscreen is 0)
 tx:=0; ty:=0; tz:=0;
 rx:=0; ry:=0; rz:=0;
-sx:=1.0; sy:=1.0; sz:=1.0;
+sx:=1; sy:=1; sz:=1;

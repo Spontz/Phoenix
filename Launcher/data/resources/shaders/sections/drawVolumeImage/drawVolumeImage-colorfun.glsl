@@ -1,5 +1,5 @@
 #type vertex
-#version 330 core
+#version 460 core
 layout (location = 0) in vec3 aPos;
 layout (location = 1) in vec3 aNormal;
 layout (location = 2) in vec2 aTexCoords;
@@ -22,7 +22,7 @@ void main()
 }
 
 #type fragment
-#version 330 core
+#version 460 core
 
 in vec2 TexCoords;
 in vec3 vWorldPos;
@@ -32,8 +32,8 @@ out vec4 FragColor;
 uniform mat4 invModel;
 uniform vec3 uCameraPos;         // The camera's position in world space (aka. eye pos)
 uniform sampler3D uVolumeTex;    // 3D texture holding your volume (density and temperature).
-uniform float u_densityScale;
-uniform vec3 u_colorTint;
+uniform float u_densityScale = 100.0;	// Voxels where value * scale < 2 are transparent
+uniform vec3 u_colorTint = vec3(1.0);
 uniform float u_time;
 
 // Raymarching parameters.

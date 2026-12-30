@@ -1,5 +1,6 @@
-; Clear the screen buffer after capturing? (1=yes, 0=no)
-fClearScreenBuffer 1
+; fboUnbind: goes back to drawing on the screen.
 
-; Clear the depth buffer after capturing? (1=yes, 0=no)
+; 1 = clear the screen color buffer
+fClearScreenBuffer 1
+; 1 = clear the screen depth buffer
 fClearDepthBuffer 1

@@ -1,20 +1,24 @@
-; Changes the camera position (type: FPS)
-; This camera is like an FPS game: The camera target is calculated just with the Euler angles
+; cameraFPS: first-person camera. It has a position and looks in the direction given by
+; Yaw, Pitch and Roll. It affects the sections that run after it, so give it a low layer.
+; In debug mode, "Space" saves the current camera to <id>-camera_fps.cam
 
-; CameraMode
-; 0=Free Camera: only works in debug mode -> Use "Space" to capture camera file
-; 1=Only spline: Reads only spline file, expression formulas are ignored
-; 2=Only formulas: Reads only formulas from expression block, spline file is ignored
-; 3=Spline+Formulas: Combine spline and formula: Allows you to define a spline, and modify the path via formulas defined in the expressison block (for example, to sync with the beat)
+; Camera mode
+;   0 = free camera: moved with keyboard and mouse
+;   1 = spline: every value comes from the spline file
+;   2 = formulas: values come from [expression:run]
+;   3 = spline + formulas: the spline is read into "c*" variables and the formulas
+;       compute the final values (for example, to add movement synced with the beat)
 fCameraMode 0
 
-; Spline file that defines the camera movement
+; Camera spline file (used by modes 1 and 3)
 cCameraFile /pool/cameras/camera_fps.cam
 
 [expression:run]
-; Values: PosX/Y/Z, UpX/Y/Z, Yaw, Pitch, Roll, Fov, Near, Far
-; Values: "cPosX/cPosY/etc..." are values read from the spline file
-PosX:=0;	PosY:=0;		PosZ:=15;
-UpX:=0;		UpY:=1;			UpZ:=0;
-Yaw:=-90;	Pitch:=0;		Roll:=0;	Fov:=45;
-Near:=0.1;	Far:=1000;
+; Position of the camera
+PosX:=0; PosY:=0; PosZ:=15;
+; Direction kept upright; UpY:=-1 turns the view upside down (modes 2 and 3)
+UpX:=0; UpY:=1; UpZ:=0;
+; View direction in degrees. Yaw -90 looks along -Z
+Yaw:=-90; Pitch:=0; Roll:=0;
+; Vertical field of view in degrees, and clipping planes
+Fov:=45; Near:=0.1; Far:=1000;

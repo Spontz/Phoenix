@@ -1,5 +1,5 @@
 #type vertex
-#version 450 core
+#version 460 core
 
 layout (location = 0) in vec3 aPos;
 layout (location = 1) in vec3 aNormal;
@@ -35,7 +35,7 @@ void main()
 
 
 #type fragment
-#version 330 core
+#version 460 core
 
 in vec3 LocalPos;
 in vec2 TexCoords;
@@ -55,7 +55,7 @@ const vec3 BOX_MAX = vec3( 0.5);
 const int NUM_STEPS = 128;
 
 // Density multiplier.
-uniform float density;
+uniform float density = 20.0;
 
 bool intersectBox(
     vec3 rayOrigin,
@@ -120,7 +120,7 @@ void main()
 
 
     // Ray marching step.
-    float step = distance / float(NUM_STEPS);
+    float stepSize = distance / float(NUM_STEPS);
     // Start ray.
     vec3 samplePos = rayOrigin + rayDir * tStart;
 
@@ -139,7 +139,7 @@ void main()
         float value = texture(volume, uv).r;
 
         // Convert density to alpha
-        float alpha = value * density * step;
+        float alpha = value * density * stepSize;
 
         // Front-to-back compositing.
         float contribution = alpha * (1.0 - accumulatedAlpha);
@@ -156,7 +156,7 @@ void main()
 
 
         // Move through the volume.
-        samplePos += rayDir * step;
+        samplePos += rayDir * stepSize;
     }
 
 

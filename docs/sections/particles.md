@@ -70,7 +70,7 @@ ry:=t*30;
 
 ## drawParticlesImage
 
-Creates one emitter particle per pixel of an image, on a grid from -1 to 1 and with the pixel color, plus optional extra particles per pixel. Use small images.
+Creates one emitter particle per pixel of an image, on a grid from -1 to 1 and with the pixel color, plus optional extra particles per pixel. Use small images. The bundled shader draws only the pixel particles (also in `drawParticlesFbo`): extra particles need your own shader.
 
 | Parameter | Meaning |
 |---|---|

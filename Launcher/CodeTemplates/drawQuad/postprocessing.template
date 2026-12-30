@@ -1,0 +1,33 @@
+; drawQuad post-processing: first draw the scene into an FBO (fboBind ... fboUnbind)
+; and then run one of the shaders of /resources/shaders/postprocessing/ on it.
+
+; 1 = clear the color buffer before drawing
+fClearScreenBuffer 1
+; 1 = clear the depth buffer before drawing
+fClearDepthBuffer 1
+
+[shader]
+; Change the file and the channels below to use another effect:
+;   iChannel0 only:           post_ascii, post_blur, post_cinematic, post_color_grade,
+;                             post_crt, post_edge_detector, post_edges, post_electroscopia,
+;                             post_filter_blur, post_glitch, post_hatching,
+;                             post_night_vision, post_oil_paint, post_passthrough
+;   iChannel0 + iChannel1:    post_comic, post_depth_contours, post_fog, post_hologram,
+;                             post_ssao
+;   iChannel0 + iChannel2:    post_bloom, post_pixel_art
+;   iChannel0, 1 and 2:       post_debug_buffers, post_depth_of_field
+;   iChannel1 and 2:          post_thermal
+;   iChannel1 only:           post_debug_depth, post_debug_normals
+;   no channels:              post_lensflare (see lensflare.template)
+path /resources/shaders/postprocessing/post_color_grade.glsl
+; iChannel0: color of the scene. FBOs with 2 attachments need ATTACHMENT:0 here and in
+; iChannel2
+uniform sampler2D iChannel0 fbo0
+; iChannel1: depth of the scene
+;uniform sampler2D iChannel1 fbo0 ATTACHMENT:DEPTH
+; iChannel2: color with mipmaps
+;uniform sampler2D iChannel2 fbo0 MIPMAP
+; Effect settings (each shader declares its own uniforms and their defaults)
+uniform vec3 tint v1:=1.0; v2:=0.95; v3:=0.9;
+uniform float saturation v1:=0.85;
+uniform float contrast v1:=1.08;

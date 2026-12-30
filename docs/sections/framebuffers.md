@@ -114,7 +114,7 @@ fClearDepthBuffer 0
 
 ## drawFbo2
 
-Like [drawImage](images-and-quads.md#drawimage), but the texture is an FBO attachment: use your own shader and, optionally, place the quad in 3D. Bundled shaders in `/resources/shaders/sections/drawFbo2/`: `drawFbo2.glsl` and `drawFbo2-electroscopia.glsl`.
+Like [drawImage](images-and-quads.md#drawimage), but the texture is an FBO attachment: use your own shader and, optionally, place the quad in 3D. The bundled shader is `/resources/shaders/sections/drawFbo2/drawFbo2.glsl`; the [post-processing shaders](../shaders.md#post-processing) that only read `iChannel0` work too, such as `post_electroscopia` for a reveal transition.
 
 | Parameter | Meaning |
 |---|---|

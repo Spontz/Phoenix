@@ -1,21 +1,24 @@
-; Changes the camera position (type: Target)
-; This camera needs a camera position and a target position (lookAt)
-; The Euler angles can be used optionally as distortion (for example, for "shaking" the camera)
+; cameraTarget: camera placed at a position and looking at a target point.
+; It affects the sections that run after it, so give it a low layer.
+; In debug mode, "Space" saves the current camera to <id>-camera_target.cam
 
-; CameraMode
-; 0=Free Camera: only works in debug mode -> Use "Space" to capture camera file
-; 1=Only spline: Reads only spline file, expression formulas are ignored
-; 2=Only formulas: Reads only formulas from expression block, spline file is ignored
-; 3=Spline+Formulas: Combine spline and formula: Allows you to define a spline, and modify the path via formulas defined in the expressison block (for example, to sync with the beat)
-fCameraMode 0
+; Camera mode
+;   0 = free camera: moved with keyboard and mouse
+;   1 = spline: every value comes from the spline file
+;   2 = formulas: values come from [expression:run]
+;   3 = spline + formulas: the spline is read into "c*" variables and the formulas
+;       compute the final values
+fCameraMode 2
 
-; Spline file that defines the camera movement
+; Camera spline file (used by modes 1 and 3)
 cCameraFile /pool/cameras/camera_target.cam
 
 [expression:run]
-; Values: PosX/Y/Z, TargetX/Y/Z, Yaw, Pitch, Roll, Fov, Near, Far
-; Values: "cPosX/cPosY/etc..." are values read from the spline file
-PosX:=30*sin(t);	PosY:=0;		PosZ:=15;
-TargetX:=0;			TargetY:=0;		TargetZ:=0;
-Yaw:=-9;			Pitch:=-2;		Roll:=0;	Fov:=45;
-Near:=0.1;			Far:=1000;
+; Position of the camera
+PosX:=15*sin(t*0.5); PosY:=5; PosZ:=15*cos(t*0.5);
+; Point the camera looks at
+TargetX:=0; TargetY:=0; TargetZ:=0;
+; Extra rotation in degrees on top of the look-at direction (for example, to shake)
+Yaw:=0; Pitch:=0; Roll:=0;
+; Vertical field of view in degrees, and clipping planes
+Fov:=45; Near:=0.1; Far:=1000;

@@ -1,24 +1,29 @@
-; Draws an emitter on each pixel of the given Fbo.
-; The position, color and size of each particle should be defined
-; in the shaders, and initial position and color can be retrieved
-; with the "Position" and "Color" variables inside the vertex shader
-; Each pixel will generate a particle
-; Recommended to use blend mode: SRC_ALPHA - ONE
+; drawParticlesFbo: one particle for every pixel of an FBO, with its color read every
+; frame. Use a small FBO, such as FBO 22 (128x128).
+; Recommended blend mode: SRC_ALPHA ONE
 
-fFboNumber 0
+; FBO with the particle colors (0 to 24)
+fFboNumber 22
+; Color attachment of the FBO (starts at 0)
 fFboAttachment 0
+; 1 = keep the FBO aspect ratio
 fFitToContent 1
+; Extra particles per pixel (0 = none). The bundled shader only draws the pixel particles:
+; use your own shader to animate and draw the extra ones
 fParticlesPerEmitter 0
+; Life value of the extra particles
 fParticleLifetime 1
 
 [shader]
 path /resources/shaders/sections/drawParticlesFbo/drawParticlesFbo.glsl
+; Particle size
 uniform float fParticleSize v1:=0.01;
+; Particle texture
 uniform sampler2D partTexture /resources/textures/dust.png
 
 [expression:run]
-; Constants: FBO width and height (fboWidth, fboHeight), ParticlesNumber (particlesNumber)
-; Variables: Current Emitter (nE)
-tx:=0;ty:=0; tz:=0;
+; Position, rotation (degrees) and scale of the system
+; "nE", "fboWidth", "fboHeight" and "particlesNumber" are also available
+tx:=0; ty:=0; tz:=0;
 rx:=0; ry:=0; rz:=0;
 sx:=1; sy:=1; sz:=1;

@@ -1,0 +1,43 @@
+; drawSceneMatrixInstancedFolder: instanced version of drawSceneMatrixFolder
+; (experimental). The shader must read the instance matrix at location 7.
+
+; Number of copies of each model (at least 1)
+fCopiesPerScene 100
+
+; Folder with the models
+sModelFolderPath /pool/models/cube/
+; Extension of the models, without the dot (obj, gltf, fbx...)
+sSceneFormat obj
+
+; 1 = clear the depth buffer before drawing
+fEnableDepthBufferClearing 0
+; 1 = draw without depth test
+fDisableDepthTest 0
+; 1 = draw as wireframe
+fEnableDrawWireframe 0
+; 1 = evaluate the formulas every frame, 0 = only when loading
+fUpdateExpressionOnEachFrame 1
+; 1 = play the animations
+fEnableAnimation 0
+; Animation to play (starts at 0)
+fAnimationNumber 0
+
+[shader]
+path /resources/shaders/sections/drawSceneInstanced/model_mega_instanced.glsl
+; Direction of the light (or position, with directionalLight 0)
+uniform vec3 lightPosition v1:=3; v2:=4; v3:=5;
+uniform int directionalLight v1:=1;
+uniform float lightIntensity v1:=3.4;
+uniform float ambientStrength v1:=1.0;
+
+[expression:run]
+; Position, rotation (degrees) and scale of the whole set
+m_tx:=0; m_ty:=0; m_tz:=0;
+m_rx:=0; m_ry:=t*10; m_rz:=0;
+m_sx:=1; m_sy:=1; m_sz:=1;
+; Each copy: "n" = copy number, "n_total" = number of copies, "instances" = fCopiesPerScene
+tx:=6*cos(n*0.3)*(1+n/n_total); ty:=4*(n/n_total-0.5); tz:=6*sin(n*0.3)*(1+n/n_total);
+rx:=0; ry:=t*30+n*10; rz:=0;
+sx:=0.3; sy:=0.3; sz:=0.3;
+; Animation time, shared by all copies
+AnimationTime:=t;

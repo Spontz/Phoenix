@@ -1,25 +1,27 @@
-; Draw Particle Morphing
-; Morphing between 2 models drawn with particles
+; drawParticleMorphing: particles that move from the surface of one model to another.
+; Recommended blend mode: SRC_ALPHA ONE
 
-; Recommended to use blend mode: SRC_ALPHA - ONE
-
-; Models to be used in the particles morphing
-sModelStart pool/models/cube/cube.obj
-sModelEnd pool/models/torus/torus.3ds
-
-; Num of particles to draw [greater than 0]
+; Number of particles (greater than 0)
 fNumParticles 10000
-; Duration of the morphing (in seconds) [greater than 0]
-fDuration 10.0
+; Seconds the morph takes, from the section start (greater than 0)
+fDuration 10
+
+; Model where the particles start
+sModelStart /pool/models/cube/cube.obj
+; Model where the particles end
+sModelEnd /pool/models/torus/torus.3ds
 
 [shader]
-path resources/shaders/sections/drawParticleMorphing/drawParticleMorphing.glsl
-uniform sampler2D partTexture resources/textures/dust.png
+path /resources/shaders/sections/drawParticleMorphing/drawParticleMorphing.glsl
+; Particle texture
+uniform sampler2D partTexture /resources/textures/dust.png
+; Particle size
 uniform float fParticleSize v1:=0.05;
-;Easing factor: 0.0 = linear, >0 = ease-in-out strength
-uniform float fEasing v1:=1.0;
+; Easing: 0 = linear, higher values ease in and out
+uniform float fEasing v1:=1;
 
 [expression:run]
+; Position, rotation (degrees) and scale of both models (torus.3ds is a large model)
 tx:=0; ty:=0; tz:=0;
 rx:=0; ry:=0; rz:=0;
-sx:=1; sy:=1; sz:=1;
+sx:=0.1; sy:=0.1; sz:=0.1;

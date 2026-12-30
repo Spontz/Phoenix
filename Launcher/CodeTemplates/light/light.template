@@ -1,31 +1,33 @@
-; Light to affect (from 0 to 3)
+; light: animates one of the 4 engine lights (0 and 1 are spot lights, 2 and 3 point
+; lights). Shaders read them with uniform lines such as v1:=light0_posX;
+
+; Light to change (0 to 3)
 fLightNumber 0
-
-; link Position to camera (for debug): It places the light (but not the "look at") into the camera position
+; 1 = place the light at the camera, pointing forward
 fLinkToCamera 0
-; Is this light being used for Shadow Mapping? (1=yes, 0=no)
+; 1 = compute the shadow matrix of the light
 fShadowMapping 0
-; Shadow Mapping properties (only affect when doing Shadow Mapping)
-; Near & far plane (the more far away, the less precission)
+; Near and far planes of the shadow projection
 fShadowMapNearPlane 0.1
-fShadowMapFarPlane 50.0
-; Size of our light (the more size, less precission, but more iluminated)
-fShadowMapSize 20.0
-
-; Draw a cube representing the light (1=draw it, 0=do not draw) (useful for DEBUG)
+fShadowMapFarPlane 50
+; Half size of the shadow projection
+fShadowMapSize 20
+; 1 = draw a cube at the light position (useful while editing)
 fDebugDraw 1
+; Size of that cube
 fDebugDrawSize 0.5
 
 [expression:run]
-; Light position
-light_posX:=sin(t);light_posY:=0;light_posZ:=0;
-; Light direction to look at
-light_dirX:=0;light_dirY:=0;light_dirZ:=0;
-; Light Ambient Color
-light_colAmbR:=1;light_colAmbG:=0;light_colAmbB:=0;
-; Light Diffuse Color
-light_colDifR:=1;light_colDifG:=0;light_colDifB:=0;
-; Ambient light strength (0.0 to 1.0)
+; Position of the light
+light_posX:=sin(t); light_posY:=0; light_posZ:=0;
+; Point the light aims at (used by the shadow matrix)
+light_dirX:=0; light_dirY:=0; light_dirZ:=0;
+; Ambient, diffuse and specular colors
+light_colAmbR:=1; light_colAmbG:=0; light_colAmbB:=0;
+light_colDifR:=1; light_colDifG:=0; light_colDifB:=0;
+light_colSpcR:=1; light_colSpcG:=1; light_colSpcB:=1;
+; Ambient and specular strength (0 to 1)
 light_ambientStrength:=0.2;
-; Specular light strength (0.0 to 1.0)
 light_specularStrength:=0.8;
+; Attenuation with the distance
+light_constant:=1; light_linear:=0.09; light_quadratic:=0.032;

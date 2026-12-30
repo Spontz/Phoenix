@@ -1,5 +1,5 @@
 #type vertex
-#version 450 core
+#version 460 core
 
 layout (location = 0) in vec3 Position;
 layout (location = 10) in float StartTime;
@@ -34,7 +34,7 @@ void main()
 
 
 #type geometry
-#version 450 core
+#version 460 core
 
 layout(points) in;
 layout(triangle_strip, max_vertices = 4) out;
@@ -90,7 +90,7 @@ void main()
 }
 
 #type fragment
-#version 450 core
+#version 460 core
 
 uniform sampler2D partTexture;
 

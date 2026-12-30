@@ -66,6 +66,7 @@ The [docs](docs/README.md) folder explains how to write a demo:
 * [Scripting](docs/scripting.md): `.spo` format, expressions, shader uniforms and splines.
 * [Configuration](docs/configuration.md): `control.spo`, `graphics.spo` and `loader.spo`.
 * [Section reference](docs/README.md#section-reference): what each section does, its parameters and variables, and examples.
+* [Bundled shaders](docs/shaders.md): post-processing and model shaders that ship with the engine.
 
 ## Shader reference
 
@@ -139,11 +140,11 @@ Skinning shaders must treat vertices with zero bone weights as not skinned.
 
 ### Post-processing
 
-Draw the scene into an FBO (`fboBind` ... `fboUnbind`) and filter it with a `drawQuad` section:
+Draw the scene into an FBO (`fboBind` ... `fboUnbind`) and filter it with a `drawQuad` section. The [bundled shaders](docs/shaders.md#post-processing) are ready to use:
 
 ```
 [shader]
-path /pool/shaders/post_depth_of_field.glsl
+path /resources/shaders/postprocessing/post_depth_of_field.glsl
 uniform sampler2D iChannel0 fbo0
 uniform sampler2D iChannel1 fbo0 ATTACHMENT:DEPTH
 uniform sampler2D iChannel2 fbo0 MIPMAP

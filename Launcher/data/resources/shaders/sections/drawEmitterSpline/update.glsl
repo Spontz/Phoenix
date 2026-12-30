@@ -1,5 +1,5 @@
 #type vertex
-#version 450 core
+#version 460 core
 
 layout (location = 0) in vec3 Position;
 layout (location = 2) in vec3 Velocity;
@@ -24,6 +24,15 @@ uniform vec3 u_v3Force;
 
 uniform float u_fEmissionTime;
 uniform float u_fParticleLifetime;
+uniform float u_fRamndomness;
+
+// Random direction with components in [-0.5, 0.5], different for every particle and emission
+vec3 GetRandomDir()
+{
+	vec3 seed = vec3(float(gl_VertexID), u_fTime, 0.0);
+	return fract(sin(vec3(dot(seed, vec3(127.1, 311.7, 74.7)), dot(seed, vec3(269.5, 183.3, 246.1)),
+		dot(seed, vec3(113.5, 271.9, 124.6)))) * 43758.5453) - 0.5;
+}
 
 void main()
 {
@@ -42,24 +51,25 @@ void main()
             // The particle is past its lifetime, recycle.
             o_Position = u_v3Position;    // Reset position
 			//o_Position = vec3(u_m4Model*vec4(u_v3Position, 1.0));
-            o_Velocity = InitVelocity;    // Reset velocity
+            o_Velocity = InitVelocity + u_fRamndomness*GetRandomDir();    // Reset velocity
             o_StartTime = u_fTime;        // Reset start time to actual time
 			o_Color = u_v3Color;
          } 
          else 
          {
             // The particle is alive, update.
+			o_Velocity += u_v3Force * u_fDeltaTime;    // Acceleration (gravity, wind...)
             o_Position += o_Velocity * u_fDeltaTime;   // Scale the translation by the time
-			//o_Velocity += u_v3Force * u_fDeltaTime;  // Amplify the velocity
          }
     }else{
         o_Position = u_v3Position;         // Set position (for world space)
 		//o_Position = vec3(u_m4Model*vec4(u_v3Position, 1.0));
+		o_Velocity = InitVelocity + u_fRamndomness*GetRandomDir();	// Direction at birth
     }
 }
 
 #type fragment
-#version 450 core
+#version 460 core
 
 void main()
 {

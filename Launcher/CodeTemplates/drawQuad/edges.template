@@ -1,30 +1,17 @@
-; Draws a quad onto the screen using an Edge Detector shader
+; drawQuad with an edge detector on FBO 0.
 
-; Clear the screen buffer before restoring? (1=yes, 0=no)
+; 1 = clear the color buffer before drawing
 fClearScreenBuffer 0
-
-; Clear the depth buffer before restoring? (1=yes, 0=no)
+; 1 = clear the depth buffer before drawing
 fClearDepthBuffer 0
 
 [shader]
-path pool/shaders/edges/edges.glsl
-
-uniform float step v1:=1;
-
-; Color mode
-; 1: White edges
-; 2: Colored edges
-; 3: True colored edges
+path /resources/shaders/postprocessing/post_edge_detector.glsl
+; Color of the scene
+uniform sampler2D iChannel0 fbo0
+; Sample distance, in thousandths of the image
+uniform float stepSize v1:=1;
+; 1 = white edges, 2 = colored edges, 3 = true color edges
 uniform float colorMode v1:=1;
-
-; Detection mode
-; 1: Kayyali NEWS
-; 2: Kayyali SENW
-; 3: Prewitt
-; 4: Robertscross
-; 5: Sobel
-; 6: Scharr
+; 1 = Kayyali NESW, 2 = Kayyali SENW, 3 = Prewitt, 4 = Roberts cross, 5 = Sobel, 6 = Scharr
 uniform float DetectionMode v1:=5;
-
-; Texture to find the edges on
-uniform sampler2D screenTexture fbo0

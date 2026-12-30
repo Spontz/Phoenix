@@ -1,10 +1,12 @@
-; Executes a Compute Shader on a 3D volume
-; The 3D volume format is defined by the engine in graphics.spo file
+; compute3D: Mandelbub fractal written into a runtime 3D texture.
+; Draw it with drawVolume (runtimeVolume shader) on a higher layer.
 
-; 3D Volume (sampler3D) to be used by the shader
+; Runtime 3D texture to write (0 to volume3d_count-1)
 fVolumeIndex 0
-; Enable this flag id you want to regenerate the sampler3D on each frame
-fRegenerateEveryFrame 1
+; 1 = run every frame, 0 = run only when the section starts (the fractal is static)
+fRegenerateEveryFrame 0
 
 [shader]
-path resources/shaders/sections/compute3D/mandelbub.glsl
+path /resources/shaders/sections/compute3D/mandelbub.glsl
+; Animation time. 0 = static; use v1:=t; with fRegenerateEveryFrame 1 to animate it
+uniform float ANIMATION_TIME v1:=0;

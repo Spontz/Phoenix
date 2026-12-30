@@ -1,0 +1,24 @@
+; drawVolume of a runtime 3D texture written by a compute3D section on a lower layer.
+; Use blend mode ONE ONE_MINUS_SRC_ALPHA.
+
+; 1 = clear the depth buffer before drawing
+fEnableDepthBufferClearing 0
+; 1 = draw without depth test
+fDisableDepthTest 0
+; 1 = do not write to the depth buffer
+fDisableDepthMask 1
+; 1 = draw as wireframe
+fEnableDrawWireframe 0
+; Runtime 3D texture to draw (same fVolumeIndex as compute3D)
+fVolumeIndex 0
+
+[shader]
+path /resources/shaders/sections/drawVolume/drawVolume-runtimeVolume.glsl
+; Opacity of the volume
+uniform float density v1:=20;
+
+[expression:run]
+; Position, rotation (degrees) and scale of the cube
+tx:=0; ty:=0; tz:=0;
+rx:=20; ry:=t*30; rz:=0;
+sx:=1; sy:=1; sz:=1;

@@ -1,1 +1,46 @@
-; Specify the model to load and the shader to applysModelFilePath /pool/models/torus/torus.3dsfEnableDepthBufferClearing 0fDisableDepthTest 0fDisableDepthMask 0fEnableDrawWireframe 0; Animation support for objects, bones and camerasfEnableAnimation 0fAnimationNumber 0[shader]path /pool/models/torus/torus.glsluniform vec3 add_color v1:=1.0*beat;v2:=0;v3:=0;uniform float scale v1:=1+0.1*beat;[expression:run]; Object position: (tx,ty,tz),(rx,ry,rz)(sx,sy,sz); Animation time: (AnimationTime); Camera Number: (CameraNumber)tx:=0; ty:=0; tz:=-10;rx:=0; ry:=30.0*sin(t/10); rz:=0;sx:=0.1; sy:=0.1; sz:=0.1;; Wich camera to use? (-1 means no camera used)CameraNumber:=-1;; Animation time (normally 't')AnimationTime:=0;
+; drawScene: draws a 3D model (glTF, FBX, OBJ...) with the mega material shader.
+; Other model shaders in /resources/shaders/sections/drawScene/:
+;   model_basic, model_textured, model_uniforms, model_pixel_lighting,
+;   model_toon_material, model_rim_lighting_material, model_hatching_material,
+;   model_noise_distortion_material, model_debug_normals, model_debug_uv,
+;   model_debug_textures, model_debug_skinning, model_debug_playback, model_diagnostics
+;   (older ones are in the "legacy" subfolder)
+
+; Model file
+sModelFilePath /pool/models/torus/torus.3ds
+
+; 1 = clear the depth buffer before drawing
+fEnableDepthBufferClearing 0
+; 1 = draw without depth test
+fDisableDepthTest 0
+; 1 = do not write to the depth buffer
+fDisableDepthMask 0
+; 1 = draw as wireframe
+fEnableDrawWireframe 0
+; 1 = play the model animation
+fEnableAnimation 0
+; Animation to play (starts at 0)
+fAnimationNumber 0
+
+[shader]
+path /resources/shaders/sections/drawScene/model_mega_material.glsl
+; Direction of the light (or position, with directionalLight 0)
+uniform vec3 lightPosition v1:=3; v2:=4; v3:=5;
+; 1 = lightPosition is a direction, 0 = a point in the scene
+uniform int directionalLight v1:=1;
+; Color and intensity of the light
+uniform vec3 lightColor v1:=1.0; v2:=0.96; v3:=0.9;
+uniform float lightIntensity v1:=3.4;
+; Strength of the sky and ground ambient light, and final exposure
+uniform float ambientStrength v1:=1.0;
+uniform float exposure v1:=1.0;
+
+[expression:run]
+; Position, rotation (degrees) and scale of the model
+tx:=0; ty:=0; tz:=-10;
+rx:=0; ry:=30*sin(t/10); rz:=0;
+sx:=0.1; sy:=0.1; sz:=0.1;
+; Camera stored in the model file (-1 = use the active camera)
+CameraNumber:=-1;
+; Animation time in seconds, usually t
+AnimationTime:=t;

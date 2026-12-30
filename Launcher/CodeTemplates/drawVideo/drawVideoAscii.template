@@ -1,27 +1,30 @@
-; Draws a Video
+; drawVideo with the ASCII art effect. Any post-processing shader that only reads
+; "iChannel0" can be used in the same way (see drawQuad/postprocessing.template).
 
+; Video file
 sVideoPath /pool/videos/video01.mp4
 
-; Clear the screen buffer before restoring? (1=yes, 0=no)
+; 1 = clear the color buffer before drawing
 fClearScreenBuffer 1
-; Clear the depth buffer after restoring? (1=yes, 0=no)
+; 1 = clear the depth buffer before drawing
 fClearDepthBuffer 1
-
-; View video at fullscreen
+; 1 = cover the screen, 0 = place the quad with the expression variables
 fFullscreen 0
-; Fit to content (1=respect video aspect ratio, 0=fill entire window / quad)
+; 1 = keep the video aspect ratio, 0 = stretch
 fFitToContent 1
 
 [shader]
-path /resources/shaders/ascii/ascii.glsl
-; Variables sent by default:
-; The video frame is sent to "uniform Sampler2D screenTexture"
-; The matrix are sent to "uniform mat4 model/view/projection"
-uniform vec2 iResolution v1:=1920;v2:=1080;
-uniform float sample v1:=4.0;
+path /resources/shaders/postprocessing/post_ascii.glsl
+; Height of each character in pixels
+uniform float cellHeight v1:=14;
+; Color of the characters and of the background
+uniform vec3 inkColor v1:=0.55; v2:=1.0; v3:=0.6;
+uniform vec3 paperColor v1:=0.01; v2:=0.03; v3:=0.02;
+; 0 = only inkColor, 1 = characters take the video colors
+uniform float colorAmount v1:=0.6;
 
 [expression:run]
-; Video Position (only used when we are NOT in fullscreen)
+; Position, rotation (degrees) and size of the quad (used when fFullscreen is 0)
 tx:=0; ty:=0; tz:=0;
 rx:=0; ry:=0; rz:=0;
-sx:=1.0; sy:=1.0; sz:=1.0;
+sx:=1; sy:=1; sz:=1;

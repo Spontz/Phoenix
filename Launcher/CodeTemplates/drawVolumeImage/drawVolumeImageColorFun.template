@@ -1,23 +1,33 @@
-; Draws a 3d Image Volume inside a cube, with color fun! :D
+; drawVolumeImage with animated colors.
+; Use blend mode ONE ONE_MINUS_SRC_ALPHA.
 
-; Specify the folder where the images are stored and the image format
+; Folder with the slices and extension of the images, without the dot
 sFolder /pool/textures/cthead
 sFormat png
 
+; 1 = clear the depth buffer before drawing
 fEnableDepthBufferClearing 0
+; 1 = draw without depth test
 fDisableDepthTest 0
+; 1 = do not write to the depth buffer
 fDisableDepthMask 1
+; 1 = draw as wireframe
 fEnableDrawWireframe 0
-fFilter 0
+; 1 = bilinear filtering of the slices
+fFilter 1
 
 [shader]
 path /resources/shaders/sections/drawVolumeImage/drawVolumeImage-colorfun.glsl
-uniform vec3 uCameraPos v1:=cam_posX;v2:=cam_posY;v3:=cam_posZ;
-uniform vec3 u_colorTint v1:=1;v2:=1;v3:=1;
-uniform float u_densityScale v1:=100;         // Factor to scale the values of the image color (you need to play with the value depending on the image used)
+; Color tint of the volume
+uniform vec3 u_colorTint v1:=1; v2:=1; v3:=1;
+; Scale of the image values: voxels where value * scale < 2 are transparent.
+; 16-bit CT scans need about 100-200, 8-bit images about 5
+uniform float u_densityScale v1:=100;
+; Time of the color animation
 uniform float u_time v1:=t;
 
 [expression:run]
+; Position, rotation (degrees) and scale of the cube
 tx:=0; ty:=0; tz:=0;
-rx:=90; ry:=0; rz:=0;
+rx:=90; ry:=0; rz:=t*20;
 sx:=1; sy:=1; sz:=1;

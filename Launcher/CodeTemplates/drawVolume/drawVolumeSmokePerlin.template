@@ -1,18 +1,26 @@
-; Draws a Volume with a perlin noise (similar to smoke) inside a cube
+; drawVolume with animated Perlin noise, similar to smoke.
+; Use blend mode ONE ONE_MINUS_SRC_ALPHA.
 
+; 1 = clear the depth buffer before drawing
 fEnableDepthBufferClearing 0
+; 1 = draw without depth test
 fDisableDepthTest 0
+; 1 = do not write to the depth buffer
 fDisableDepthMask 1
+; 1 = draw as wireframe
 fEnableDrawWireframe 0
 
 [shader]
 path /resources/shaders/sections/drawVolume/drawVolume-perlin.glsl
-uniform vec3 uScale v1:=1;v2:=1;v3:=1;
-uniform vec3 uCameraPos v1:=cam_posX;v2:=cam_posY;v3:=cam_posZ;
-uniform vec3 u_colorTint v1:=1;v2:=1;v3:=1;
+; Scale of the noise
+uniform vec3 uScale v1:=1; v2:=1; v3:=1;
+; Color of the smoke
+uniform vec3 u_colorTint v1:=1; v2:=1; v3:=1;
+; Animation time
 uniform float time v1:=t;
 
 [expression:run]
+; Position, rotation (degrees) and scale of the cube
 tx:=0; ty:=0; tz:=0;
 rx:=0; ry:=0; rz:=0;
 sx:=1; sy:=1; sz:=1;

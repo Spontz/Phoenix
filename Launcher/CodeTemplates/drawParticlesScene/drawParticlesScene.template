@@ -1,28 +1,28 @@
-; Draws a particle on each vertex position of the given scene
-; The position, color and size of each particle should be defined
-; in the shaders
-; The initial position of the emitters and particles will be based on
-; the given scene
-; Recommended to use blend mode: SRC_ALPHA - ONE
+; drawParticlesScene: a particle emitter on every vertex of a model.
+; The engine sends "m4ViewModel", "m4Projection" and "iNumParticlesPerEmitter".
+; Recommended blend mode: SRC_ALPHA ONE
 
-; 3D scene Model
-sScene /pool/models/cube/cube.obj
-
+; Extra particles per vertex
 fParticlePerEmitter 300
-fParticleLifeTime 1.0
+; Life value of the extra particles
+fParticleLifeTime 1
+
+; Model whose vertices are the emitters
+sScene /pool/models/cube/cube.obj
 
 [shader]
 path /resources/shaders/sections/drawParticlesScene/drawParticlesScene.glsl
-; The following variables are sent to the shader automatically:
-; uniform mat4 m4ViewModel; --> View*Model matrix
-; uniform mat4 m4Projection; --> Projection matrix
-; uniform int iNumParticlesPerEmitter; --> Particles per emitter
+; Animation time of the particles
 uniform float fTime v1:=t*10;
+; Particle size
 uniform float fParticleSize v1:=0.1;
+; Random displacement of the particles
 uniform float fRandomnessFactor v1:=0.2;
+; Particle texture
 uniform sampler2D partTexture /resources/textures/dust.png
 
 [expression:run]
-tx:=0;	ty:=0;	tz:=0;
-rx:=0;	ry:=0;	rz:=0;
-sx:=1;	sy:=1;	sz:=1;
+; Position, rotation (degrees) and scale of the system
+tx:=0; ty:=0; tz:=0;
+rx:=0; ry:=0; rz:=0;
+sx:=1; sy:=1; sz:=1;

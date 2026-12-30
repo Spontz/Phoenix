@@ -1,10 +1,26 @@
+; Window and framebuffer settings
+
+; 1 = fullscreen window
 gl_fullscreen 0
+; Window size in pixels
 gl_width 640
 gl_height 480
+; Aspect ratio of the demo (16:9 = 1.7777)
 gl_aspect 1.7777
-; vsync (0:no vsync, 1:yes, 2:vsync/2, 3:vsync/3)
+; Vertical sync: 0 = off, 1 = on
 gl_vsync 1
+; Multisample antialiasing: 0 = off, 1 = on
+gl_multisample 0
+; Color depth in bits
 gl_colorDepth 32
+
+; FBOs: all 25 (0 to 24) must be defined.
+;   fbo_N_ratio             FBOs 0-19 are sized as the window divided by this value
+;   fbo_N_width/height      FBOs 20-24 have a fixed size
+;   fbo_N_format            RGB, RGBA, RGB_16F, RGBA_16F, RGB_32F, RGBA_32F, RG_16F or DEPTH
+;   fbo_N_colorAttachments  number of color textures (1 to 4)
+;   fbo_N_useFilter         1 = bilinear filtering when the FBO is sampled
+; FBO 3 (RGBA_16F) and FBO 4 (RGBA_32F) have two attachments, for bloom and motion blur
 
 fbo_0_ratio 1
 fbo_0_format RGB
@@ -136,7 +152,9 @@ fbo_24_format RGB
 fbo_24_colorAttachments 1
 fbo_24_useFilter 1
 
-; Runtime 3D textures used by compute shaders
+; Runtime 3D textures written by compute3D and drawn by drawVolume
+;   volume3d_format     R16F, R32F, RGBA16F or RGBA32F
+;   volume3d_useFilter  1 = trilinear filtering
 volume3d_count 4
 volume3d_width 128
 volume3d_height 128

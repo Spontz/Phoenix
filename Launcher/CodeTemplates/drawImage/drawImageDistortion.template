@@ -1,25 +1,31 @@
-; Draws an Image
+; drawImage with a glitch distortion. Any post-processing shader that only reads
+; "iChannel0" can be used in the same way (see drawQuad/postprocessing.template).
 
+; Image file
 sImage /resources/textures/tv.jpg
 
-; Clear the screen buffer before restoring? (1=yes, 0=no)
+; 1 = clear the color buffer before drawing
 fClearScreenBuffer 0
-; Clear the depth buffer after restoring? (1=yes, 0=no)
+; 1 = clear the depth buffer before drawing
 fClearDepthBuffer 0
-; View image at fullscreen
+; 1 = cover the screen, 0 = place the quad with the expression variables
 fFullscreen 0
-; Fit to content (1=respect image aspect ratio, 0=fill entire window / quad)
+; 1 = keep the image aspect ratio, 0 = stretch
 fFitToContent 1
-; Use Bilinear Filter?
+; 1 = bilinear filtering
 fUseFilter 0
 
 [shader]
-; The image is sent to "uniform Sampler2D screenTexture"
-; The matrix are sent to "uniform mat4 model/view/projection"
-path /pool/shaders/drawImage/drawImageDistort.glsl
-uniform vec3 distortion v1:=0.5+0.5*sin(t*2);v2:=0.5+0.5*cos(t*4);v3:=0.1-0.5*cos(t);
+path /resources/shaders/postprocessing/post_glitch.glsl
+; Strength of the glitch, 0 disables it
+uniform float amount v1:=0.3+0.7*beat;
+; Number of horizontal block rows
+uniform float blockSize v1:=12;
+; New glitch pattern per second
+uniform float speed v1:=6;
 
 [expression:run]
+; Position, rotation (degrees) and size of the quad (used when fFullscreen is 0)
 tx:=0; ty:=0; tz:=0;
 rx:=0; ry:=0; rz:=0;
 sx:=1; sy:=1; sz:=1;

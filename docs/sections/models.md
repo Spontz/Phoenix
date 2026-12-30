@@ -8,6 +8,8 @@ The models are seen through the active camera, unless the model has its own came
 
 All five need one `[shader]` block and an `[expression:run]` block.
 
+The engine ships ready made [model shaders](../shaders.md#model-shaders), including `model_mega_material`.
+
 ## Example shaders
 
 The examples below use this shader. It reads the model textures and applies skinning:

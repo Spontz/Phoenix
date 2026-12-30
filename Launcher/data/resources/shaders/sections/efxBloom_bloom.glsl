@@ -1,5 +1,5 @@
 #type vertex
-#version 330 core
+#version 460 core
 layout (location = 0) in vec3 aPos;
 layout (location = 2) in vec2 aTexCoords;
 
@@ -12,7 +12,7 @@ void main()
 }
 
 #type fragment
-#version 330 core
+#version 460 core
 out vec4 FragColor;
 
 in vec2 TexCoords;
@@ -27,8 +27,8 @@ void main()
     const float gamma = 2.2;
     vec3 hdrColor = texture(scene, TexCoords).rgb;      
     vec3 bloomColor = texture(bloomBlur, TexCoords).rgb;
-    if(bloom>=1.0)
-        hdrColor += bloomColor; // additive blending
+    if(bloom > 0.0)
+        hdrColor += bloomColor * bloom; // additive blending, scaled by the bloom strength
     // tone mapping
     vec3 result = vec3(1.0) - exp(-hdrColor * exposure);
     // also gamma correct while we're at it       

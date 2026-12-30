@@ -1,5 +1,5 @@
 #type vertex
-#version 450 core
+#version 460 core
 
 layout (location = 11) in int Type;
 layout (location = 0) in vec3 Position;
@@ -26,11 +26,11 @@ void main()
 }
 
 #type geometry
-#version 450 core
+#version 460 core
 
 layout(points) in;
 layout(points) out;
-layout(max_vertices = 254) out;
+layout(max_vertices = 2) out;	// At most the emitter and one new particle per input point
 
 // Info from the VS
 in VS_OUT
@@ -57,17 +57,22 @@ uniform float u_fDeltaTime;
 uniform float u_fTime;
 uniform vec3 u_v3Force;
 uniform vec3 u_v3Color;
-uniform sampler1D u_iRandomTexture;
 uniform float u_fEmissionTime;
 uniform float u_fParticleLifetime;
 uniform float u_fRamndomness;
 
-// Get a random number, used for calculate the new direction
-vec3 GetRandomDir(float TexCoord)
+// Random direction with components in [-0.5, 0.5], different for every emitter and emission
+vec3 GetRandomDir()
 {
-	vec3 Dir = texture(u_iRandomTexture, TexCoord).xyz;
-	Dir -= vec3(0.5, 0.5, 0.5); // Since all tex coordinates goes from 0 to 1, we substract 0.5 so all values will go betweel -0.5 and 0.5
-	return Dir;
+	vec3 seed = vec3(float(gl_PrimitiveIDIn), u_fTime, 0.0);
+	return fract(sin(vec3(dot(seed, vec3(127.1, 311.7, 74.7)), dot(seed, vec3(269.5, 183.3, 246.1)),
+		dot(seed, vec3(113.5, 271.9, 124.6)))) * 43758.5453) - 0.5;
+}
+
+// Rotation of the model, without its scale: particle speed does not depend on the model size
+mat3 ModelRotation()
+{
+	return mat3(normalize(u_m4Model[0].xyz), normalize(u_m4Model[1].xyz), normalize(u_m4Model[2].xyz));
 }
 
 void main()
@@ -81,7 +86,8 @@ void main()
 			o_Type = PARTICLE_TYPE_SHELL;
 			o_Position = vec3(u_m4Model*vec4(gs_in[0].Position + DeltaP, 1.0));
 			//o_Velocity = gs_in[0].Velocity + u_fRamndomness*GetRandomDir(gs_in[0].Color.x);
-			o_Velocity = gs_in[0].Velocity + u_fRamndomness*GetRandomDir(u_v3Color.x);
+			// The emitter velocity is the vertex normal: rotate it with the model
+			o_Velocity = ModelRotation() * gs_in[0].Velocity + u_fRamndomness*GetRandomDir();
 			o_Color = u_v3Color;				//Apply the global color
 			//o_Color = gs_in[0].Color;			//Apply the same color as the emitter
 			o_Age = 0.0;
@@ -124,7 +130,7 @@ void main()
 
 
 #type fragment
-#version 450 core
+#version 460 core
 
 void main()
 {

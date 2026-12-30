@@ -202,6 +202,7 @@ void main()
             p.z * c;
 
         solid =
+            all(lessThanEqual(abs(rotated), vec3(0.5))) &&	// Empty outside the sponge cube
             mengerIteration(rotated);
     }
 

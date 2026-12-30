@@ -1,5 +1,5 @@
 #type vertex
-#version 450 core
+#version 460 core
 
 layout (location = 11) in int Type;
 layout (location = 12) in int ID;
@@ -41,11 +41,11 @@ void main()
 }
 
 #type geometry
-#version 450 core
+#version 460 core
 
 layout(points) in;
 layout(points) out;
-layout(max_vertices = 30) out;
+layout(max_vertices = 1) out;	// Every input point is updated into one output point
 
 // Info from the VS
 in VS_OUT
@@ -162,7 +162,7 @@ void main()
 
 
 #type fragment
-#version 450 core
+#version 460 core
 
 void main()
 {

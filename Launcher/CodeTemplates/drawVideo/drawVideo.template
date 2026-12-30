@@ -1,26 +1,25 @@
-; Draws a Video
+; drawVideo: plays a video following the section time, fullscreen or as a quad in the
+; scene. It loops when the section is longer than the file.
 
+; Video file
 sVideoPath /pool/videos/video01.mp4
 
-; Clear the screen buffer before restoring? (1=yes, 0=no)
+; 1 = clear the color buffer before drawing
 fClearScreenBuffer 1
-; Clear the depth buffer after restoring? (1=yes, 0=no)
+; 1 = clear the depth buffer before drawing
 fClearDepthBuffer 1
-
-; View video at fullscreen
+; 1 = cover the screen, 0 = place the quad with the expression variables
 fFullscreen 0
-; Fit to content (1=respect video aspect ratio, 0=fill entire window / quad)
+; 1 = keep the video aspect ratio, 0 = stretch
 fFitToContent 1
 
 [shader]
+; The engine sends "screenTexture" (the frame) and "model", "view", "projection"
 path /resources/shaders/sections/drawVideo.glsl
-; Variables sent by default:
-; The video frame is sent to "uniform Sampler2D screenTexture"
-; The matrix are sent to "uniform mat4 model/view/projection"
-
 
 [expression:run]
-; Video Position (only used when we are NOT in fullscreen)
+; Position, rotation (degrees) and size of the quad (used when fFullscreen is 0)
+; "vidWidth" and "vidHeight" are also available
 tx:=0; ty:=0; tz:=0;
 rx:=0; ry:=0; rz:=0;
-sx:=1.0; sy:=1.0; sz:=1.0;
+sx:=1; sy:=1; sz:=1;

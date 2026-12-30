@@ -159,11 +159,11 @@ path /pool/shaders/plasma.glsl
 uniform float speed v1:=1+beat;
 ```
 
-To post-process a scene drawn into an FBO, see [framebuffers](framebuffers.md) and [Post-processing](../../README.md#post-processing).
+To post-process a scene drawn into an FBO, see [framebuffers](framebuffers.md) and the [post-processing shaders](../shaders.md#post-processing).
 
 ## drawSkybox
 
-Draws a cubemap around the camera with the engine's skybox shader. The camera position is ignored, so it looks infinitely far away.
+Draws a cubemap around the camera with the engine's skybox shader. The camera position is ignored, so it looks infinitely far away. It does not write to the depth buffer, so depth based effects treat it as background.
 
 | Parameter | Meaning |
 |---|---|

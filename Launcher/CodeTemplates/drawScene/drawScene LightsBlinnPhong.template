@@ -1,34 +1,43 @@
-; Specify the model to load and the shader to apply
+; drawScene with Blinn-Phong lighting and flat (faceted) normals.
+
+; Model file
 sModelFilePath /pool/models/cube/cube.obj
 
+; 1 = clear the depth buffer before drawing
 fEnableDepthBufferClearing 0
+; 1 = draw without depth test
 fDisableDepthTest 0
+; 1 = do not write to the depth buffer
 fDisableDepthMask 0
+; 1 = draw as wireframe
 fEnableDrawWireframe 0
-
-; Animation support for objects, bones and cameras
+; 1 = play the model animation
 fEnableAnimation 0
+; Animation to play (starts at 0)
 fAnimationNumber 0
 
 [shader]
-path /pool/models/cube/lightsBlinnPhong.glsl
-;uniform float ambientStrength v1:=0.3;
-;uniform float specularStrength v1:=0.9+2*beat;
-uniform vec3 lightPos v1:=1*sin(t/2);v2:=1*cos(t/2);v3:=3; 
-uniform vec3 lightColor v1:=1*beat;v2:=0.3;v3:=0.7;
-uniform vec3 viewPos v1:=cam_posX;v2:=cam_posY;v3:=cam_posZ; 
-uniform int blinn v1:=1;
+path /resources/shaders/sections/drawScene/model_pixel_lighting.glsl
+; Position of the light and type: 0 = point, 1 = direction
+uniform vec3 lightPosition v1:=3*sin(t/2); v2:=3*cos(t/2); v3:=3;
+uniform int directionalLight v1:=0;
+; Color of the light, of the object and of the ambient light
+uniform vec3 lightColor v1:=1; v2:=0.96; v3:=0.9;
+uniform vec3 objectColor v1:=0.2; v2:=0.55; v3:=0.85;
+uniform vec3 ambientColor v1:=0.35; v2:=0.4; v3:=0.55;
+; Amount of ambient, diffuse and specular light
+uniform float ambientStrength v1:=0.6;
+uniform float diffuseStrength v1:=0.9;
+uniform float specularStrength v1:=0.6+beat;
+; Sharpness of the specular highlight
+uniform float shininess v1:=48;
 
 [expression:run]
-; Object position: (tx,ty,tz),(rx,ry,rz)(sx,sy,sz)
-; Animation time: (AnimationTime)
-; Camera Number: (CameraNumber)
+; Position, rotation (degrees) and scale of the model
 tx:=0; ty:=0; tz:=0;
-rx:=0; ry:=0; rz:=0;
+rx:=0; ry:=t*20; rz:=0;
 sx:=1; sy:=1; sz:=1;
-
-; Wich camera to use? (-1 means no camera used)
+; Camera stored in the model file (-1 = use the active camera)
 CameraNumber:=-1;
-
-; Animation time (normally 't')
-AnimationTime:=0;
+; Animation time in seconds, usually t
+AnimationTime:=t;

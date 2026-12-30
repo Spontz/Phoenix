@@ -1,11 +1,8 @@
-; Stores the buffer as a texture, for a later use
+; fboBind: everything drawn after this section goes into an FBO, until fboUnbind.
 
-; Integer representing the FBO texture unit
-; (check graphics.spo for fbo definition)
+; FBO number, 0 to 24 (defined in config/graphics.spo)
 fFboNum 0
-
-; Clear the screen buffer after capturing? (1=yes, 0=no)
+; 1 = clear the color buffers of the FBO
 fClearScreenBuffer 1
-
-; Clear the depth buffer after capturing? (1=yes, 0=no)
+; 1 = clear the depth buffer of the FBO
 fClearDepthBuffer 1

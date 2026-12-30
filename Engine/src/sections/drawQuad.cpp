@@ -89,6 +89,9 @@ namespace Phoenix {
 		EvalBlendingStart();
 		{
 			m_pShader->use();
+			// drawImage, drawVideo and drawFbo2 may share this shader program and leave their quad
+			// placement in it: reset it to fullscreen
+			m_demo.m_pRes->setQuadPlacement(m_pShader, {});
 			m_pVars->setValues();
 			m_demo.m_pRes->drawQuadFS();
 		}

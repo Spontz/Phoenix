@@ -1,5 +1,5 @@
 #type vertex
-#version 330 core
+#version 460 core
 layout (location = 0) in vec3 aPos;
 layout (location = 1) in vec3 aNormal;
 layout (location = 2) in vec2 aTexCoords;
@@ -22,7 +22,7 @@ void main()
 }
 
 #type fragment
-#version 330 core
+#version 460 core
 
 in vec2 TexCoords;
 in vec3 vWorldPos;
@@ -32,8 +32,8 @@ out vec4 FragColor;
 uniform mat4 invModel;
 uniform vec3 uCameraPos;         // The camera's position in world space (aka. eye pos)
 
-uniform float u_density;
-uniform vec3 u_colorTint;
+uniform float u_density = 1.0;
+uniform vec3 u_colorTint = vec3(1.0);
 uniform float time;
 
 // Volumen EN ESPACIO OBJETO
@@ -42,7 +42,7 @@ vec3 u_objMax = vec3( 0.5);
 
 // Raymarching parameters.
 float u_stepSize = 0.01;  // e.g. 0.01
-int   u_numSteps = 100;  // e.g. 100
+int   u_numSteps = 200;  // 200 steps cover the cube diagonal (1.73)
 
 
 // ------------------------------------------------------------
@@ -123,7 +123,7 @@ void main() {
         vec3 texCoord = posObj + vec3(0.5);
 
         float density = renderVolume(texCoord) * u_density;
-        float alpha = density;
+        float alpha = clamp(density, 0.0, 1.0);	// Above 1 the composition overshoots
 
         accumColor += (1.0 - accumAlpha) * u_colorTint * alpha;
         accumAlpha += (1.0 - accumAlpha) * alpha;

@@ -1,6 +1,12 @@
+; drawSkybox: draws a cubemap around the camera. The camera position is ignored, so it
+; looks infinitely far away.
+
+; 1 = clear the depth buffer before drawing
 fEnableDepthBufferClearing 0
+; 1 = draw as wireframe
 fEnableDrawWireframe 0
 
+; Six faces of the cubemap (keep this order: right, left, top, bottom, front, back)
 sCubemapRight /pool/skybox/lake/right.jpg
 sCubemapLeft /pool/skybox/lake/left.jpg
 sCubemapTop /pool/skybox/lake/top.jpg
@@ -9,7 +15,7 @@ sCubemapFront /pool/skybox/lake/front.jpg
 sCubemapBack /pool/skybox/lake/back.jpg
 
 [expression:run]
-; Rotation for skybox
+; Rotation of the skybox in degrees
 rx:=0; ry:=t/2; rz:=0;
-; Scale for skybox
+; Size of the cube
 sx:=10; sy:=10; sz:=10;

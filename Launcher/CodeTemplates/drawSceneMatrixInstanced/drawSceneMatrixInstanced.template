@@ -1,0 +1,41 @@
+; drawSceneMatrixInstanced: like drawSceneMatrix, but every copy is drawn in one call
+; with instancing (experimental). The shader must read the instance matrix at location 7.
+
+; Model whose vertices give the positions of the copies
+sMatrixModelFilePath /pool/models/cube/cube.obj
+; Model to draw
+sModelFilePath /pool/models/cube/cube.obj
+
+; 1 = clear the depth buffer before drawing
+fEnableDepthBufferClearing 0
+; 1 = draw without depth test
+fDisableDepthTest 0
+; 1 = draw as wireframe
+fEnableDrawWireframe 0
+; 1 = evaluate the formulas every frame, 0 = only when loading
+fUpdateExpressionOnEachFrame 1
+; 1 = play the model animation
+fEnableAnimation 0
+; Animation to play (starts at 0)
+fAnimationNumber 0
+
+[shader]
+path /resources/shaders/sections/drawSceneInstanced/model_mega_instanced.glsl
+; Direction of the light (or position, with directionalLight 0)
+uniform vec3 lightPosition v1:=3; v2:=4; v3:=5;
+uniform int directionalLight v1:=1;
+uniform float lightIntensity v1:=3.4;
+uniform float ambientStrength v1:=1.0;
+
+[expression:run]
+; Position, rotation (degrees) and scale of the whole set
+m_tx:=0; m_ty:=0; m_tz:=0;
+m_rx:=0; m_ry:=t*10; m_rz:=0;
+m_sx:=1; m_sy:=1; m_sz:=1;
+; Each copy: "n" = copy number, "n_total" = number of copies,
+; "x", "y", "z" = reference vertex, "a", "b", "r" = the same in polar coordinates
+tx:=0; ty:=0; tz:=0;
+rx:=0; ry:=180*sin(t+n); rz:=0;
+sx:=0.5; sy:=0.5; sz:=0.5;
+; Animation time, shared by all copies
+AnimationTime:=t;
