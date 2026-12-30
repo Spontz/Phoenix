@@ -3,6 +3,7 @@
 
 #include "main.h"
 #include "core/renderer/ParticleMesh.h"
+#include "core/renderer/VertexLayout.h"
 
 namespace Phoenix {
 
@@ -41,12 +42,12 @@ namespace Phoenix {
 		// Create & Load the Vertex Buffer
 		auto pVB = std::make_shared<VertexBuffer>(&m_particles[0], m_numParticles * static_cast<uint32_t>(sizeof(Particle)));
 		pVB->SetLayout({
-			{ ShaderDataType::Int,		"Type"},
-			{ ShaderDataType::Int,		"ID"},
-			{ ShaderDataType::Float3,	"InitPosition"},
-			{ ShaderDataType::Float3,	"Randomness"},
-			{ ShaderDataType::Float4,	"InitColor"},
-			{ ShaderDataType::Float,	"Life"}
+			{ ShaderDataType::Int,		"Type",			ParticleAttribute::Type },
+			{ ShaderDataType::Int,		"ID",			ParticleAttribute::ID },
+			{ ShaderDataType::Float3,	"InitPosition",	ParticleAttribute::Position },
+			{ ShaderDataType::Float3,	"Randomness",	ParticleAttribute::Randomness },
+			{ ShaderDataType::Float4,	"InitColor",	ParticleAttribute::Color },
+			{ ShaderDataType::Float,	"Life",			ParticleAttribute::Life }
 			});
 
 		m_VertexArray->AddVertexBuffer(pVB);

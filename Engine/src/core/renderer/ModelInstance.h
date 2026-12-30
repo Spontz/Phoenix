@@ -42,7 +42,7 @@ namespace Phoenix {
 		std::unique_ptr<glm::mat4[]>	m_pPrevModelMatrix;		// Previous model matrice of each instance (useful for effects like motion blur)
 		ModelInstanceStats				m_stats;				// ModelInstance Statistics
 	private:
-		uint32_t						m_vBufferMM_ID;			// Vertex buffer ID where the InstanceModelMatrix are stored, all meshes of the model will store the InstanceModelMatrix in the same Id, so only one ID neds to be stored
+		std::vector<SP_VertexBuffer>	m_instanceBuffers;		// Instance matrices, one buffer per mesh
 
 	public:
 		// Precalculation phase: resolves the animated state of the underlying model, shared by

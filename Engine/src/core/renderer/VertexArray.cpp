@@ -29,12 +29,27 @@ namespace Phoenix {
 
 	void VertexArray::AddVertexBuffer(SP_VertexBuffer const& spVertexBuffer)
 	{
+		setAttributes(*spVertexBuffer);
+		m_vertexBuffers.emplace_back(spVertexBuffer);
+	}
+
+	void VertexArray::BindInstanceBuffer(SP_VertexBuffer const& spVertexBuffer)
+	{
+		setAttributes(*spVertexBuffer);
+	}
+
+	void VertexArray::setAttributes(VertexBuffer const& vertexBuffer)
+	{
 		glBindVertexArray(m_rendererID);
-		spVertexBuffer->Bind();
-		const auto& layout = spVertexBuffer->GetLayout();
+		vertexBuffer.Bind();
+		const auto& layout = vertexBuffer.GetLayout();
 
 		for (const auto& element : layout)
 		{
+			// Elements without an explicit location take the next one
+			if (element.Location)
+				m_vertexBufferIndex = *element.Location;
+
 			switch (element.Type)
 			{
 			case ShaderDataType::Float:
@@ -96,7 +111,6 @@ namespace Phoenix {
 			}
 		}
 
-		m_vertexBuffers.emplace_back(spVertexBuffer);
 		glBindVertexArray(0);
 	}
 
@@ -192,25 +206,6 @@ namespace Phoenix {
 		spIndexBuffer->Bind();
 		//glVertexArrayElementBuffer(m_RendererID, indexBuffer->GetBufferID());	// In case we want to use DSA, we can remove glBindVertexArray and indexBufferBind and use this
 		m_indexBuffer = spIndexBuffer;
-	}
-
-	const uint32_t VertexArray::getVertexBufferSize() const 
-	{
-		return static_cast<uint32_t>(m_vertexBuffers.size());
-	}
-
-	const int32_t VertexArray::getVertexBufferIDByName(std::string_view vbName) const
-	{
-		for (int32_t i = 0; i < m_vertexBuffers.size(); i++) {
-			const auto& BLayout = m_vertexBuffers[i]->GetLayout();
-			const auto& elements = BLayout.GetElements();
-			for (auto const& element : elements) {
-				if (element.Name == vbName) {
-					return i; // Element found
-				}
-			}
-		}
-		return -1; // Element not found
 	}
 
 }

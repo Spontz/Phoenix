@@ -2,8 +2,8 @@
 #version 450 core
 
 layout (location = 0) in vec3 Position;
-layout (location = 2) in float StartTime;
-layout (location = 4) in vec3 Color;
+layout (location = 10) in float StartTime;
+layout (location = 1) in vec3 Color;
 
 uniform float u_fTime;
 uniform float u_fParticleLifetime;

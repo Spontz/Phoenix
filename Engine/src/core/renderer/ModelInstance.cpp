@@ -8,6 +8,7 @@
 #include "core/renderer/Model.h"
 #include "core/renderer/ModelInstance.h"
 #include "core/renderer/VertexArray.h"
+#include "core/renderer/VertexLayout.h"
 
 #include <string>
 #include <fstream>
@@ -23,8 +24,7 @@ namespace Phoenix {
 		m_pModel(spModel),
 		m_amount(amount),
 		m_pModelMatrix(nullptr),
-		m_pPrevModelMatrix(nullptr),
-		m_vBufferMM_ID(0)
+		m_pPrevModelMatrix(nullptr)
 	{
 		if (amount == 0)
 			return;
@@ -35,28 +35,12 @@ namespace Phoenix {
 			m_pPrevModelMatrix[i] = glm::mat4(1.0f);
 		}
 
-		// Check if each of the meshes of the Model has already the Vertex buffer, in case is already there, skip the new VB creation
-		for (auto const& spMesh : m_pModel->meshes) {
-			// Search if the Vertex Buffer is already present
-			int32_t vbID = spMesh->m_VertexArray->getVertexBufferIDByName("aInstanceMatrix"); 
-			
-			// If is not present, we create the new VB and add it
-			if (vbID == -1) {
-				auto spVB = std::make_shared<VertexBuffer>(m_amount * sizeof(glm::mat4));
-				spVB->SetLayout({ {ShaderDataType::Mat4, "aInstanceMatrix"} });
-
-				spMesh->m_VertexArray->AddVertexBuffer(spVB);
-				m_vBufferMM_ID = spMesh->m_VertexArray->getVertexBufferIDByName("aInstanceMatrix");
-			}
-			else {
-				m_vBufferMM_ID = vbID; // If we already know the buffer ID
-			}
-
-			// Prevent index to get out of bounds
-			if (m_vBufferMM_ID > (spMesh->m_VertexArray->getVertexBufferSize() - 1)) {
-				Logger::error("ModelInstance constructor error, detected m_vBufferMM_ID greater than VertexBuffer size, instance model will not display correctly!");
-				m_vBufferMM_ID = 0;
-			}
+		// Models are shared between sections, so the instance matrices cannot live in the mesh:
+		// each ModelInstance has its own buffers, sized for its amount of instances
+		for (size_t i = 0; i < m_pModel->meshes.size(); ++i) {
+			auto spVB = std::make_shared<VertexBuffer>(m_amount * sizeof(glm::mat4));
+			spVB->SetLayout({ {ShaderDataType::Mat4, "aInstanceMatrix", INSTANCE_MATRIX_LOCATION} });
+			m_instanceBuffers.emplace_back(spVB);
 		}
 
 		// Fill the stats
@@ -88,7 +72,8 @@ namespace Phoenix {
 		if (m_matricesDirty || m_uploadedPoseVersion != m_pModel->getPoseVersion() || m_uploadedGpuSkinned != gpuSkinned)
 			uploadMatrices(gpuSkinned);
 
-		for (const auto& spMesh : m_pModel->meshes) {
+		for (size_t meshIndex = 0; meshIndex < m_pModel->meshes.size(); ++meshIndex) {
+			const auto& spMesh = m_pModel->meshes[meshIndex];
 			const glm::mat4 meshTransform = m_pModel->getMeshTransform(*spMesh, gpuSkinned);
 			for (uint32_t i = 0; i < m_amount; ++i) {
 				DEMO->m_cameraManager.m_sceneView.add(m_pModel->m_matProjection, m_pModel->m_matView,
@@ -98,6 +83,7 @@ namespace Phoenix {
 			spMesh->setMaterialShaderVars(shader, startTexUnit);
 
 			// draw mesh
+			spMesh->m_VertexArray->BindInstanceBuffer(m_instanceBuffers[meshIndex]);
 			spMesh->m_VertexArray->bind();
 			glDrawElementsInstanced(
 				GL_TRIANGLES,
@@ -125,16 +111,15 @@ namespace Phoenix {
 	void ModelInstance::uploadMatrices(bool gpuSkinned)
 	{
 		std::vector<glm::mat4> finalInstanceMatrices(m_amount);
-		for (const auto& spMesh : m_pModel->meshes)
+		for (size_t meshIndex = 0; meshIndex < m_pModel->meshes.size(); ++meshIndex)
 		{
-			const glm::mat4 meshTransform = m_pModel->getMeshTransform(*spMesh, gpuSkinned);
+			const glm::mat4 meshTransform = m_pModel->getMeshTransform(*m_pModel->meshes[meshIndex], gpuSkinned);
 			for (uint32_t i = 0; i < m_amount; ++i)
 				finalInstanceMatrices[i] = m_pModelMatrix[i] * meshTransform;
 
 			// Update matrices buffers to GPU
-			const auto& VBs = spMesh->m_VertexArray->getVertexBuffers();
-			VBs[m_vBufferMM_ID]->SetData(finalInstanceMatrices.data(), m_amount * sizeof(glm::mat4));
-			VBs[m_vBufferMM_ID]->Unbind();
+			m_instanceBuffers[meshIndex]->SetData(finalInstanceMatrices.data(), m_amount * sizeof(glm::mat4));
+			m_instanceBuffers[meshIndex]->Unbind();
 		}
 
 		m_matricesDirty = false;

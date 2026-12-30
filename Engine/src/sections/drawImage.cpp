@@ -27,7 +27,6 @@ namespace Phoenix {
 		glm::vec3	m_vScale = { 1, 1, 1 };
 
 		float		m_fTexAspectRatio = 1.0f;
-		float		m_fRenderAspectRatio = 1.0f;
 		SP_Texture	m_pTexture;
 		int32_t		m_iImageTexUnitID = 0;
 		SP_Shader	m_pShader;
@@ -148,48 +147,14 @@ namespace Phoenix {
 
 		{
 			m_pShader->use();
-			glm::mat4 mModel = glm::identity<glm::mat4>();
-
-			// Render aspect ratio, stored for Keeping image proportions
-			if (m_bFullscreen)
-				m_fRenderAspectRatio = m_demo.m_Window->GetCurrentViewport().GetAspectRatio();
-			else
-				m_fRenderAspectRatio = m_vScale.x / m_vScale.y;
-
-			// Calculate Scale factors
-			float fXScale = 1;
-			float fYScale = 1;
-			if (m_bFitToContent) {
-				if (m_fTexAspectRatio > m_fRenderAspectRatio)
-					fYScale = m_fRenderAspectRatio / m_fTexAspectRatio;
-				else
-					fXScale = m_fTexAspectRatio / m_fRenderAspectRatio;
-			}
-
-			// Calculate Matrix depending if we are on fullscreen or not
-			if (m_bFullscreen)
-			{
-				m_pShader->setValue("projection", glm::identity<glm::mat4>());
-				m_pShader->setValue("view", glm::identity<glm::mat4>());
-			}
-			else
-			{
-				glm::mat4 mView = m_demo.m_cameraManager.getActiveView();
-				glm::mat4 mProjection = m_demo.m_cameraManager.getActiveProjection();
-
-				mModel = glm::translate(mModel, m_vTranslation);
-				mModel = glm::rotate(mModel, glm::radians(m_vRotation.x), glm::vec3(1, 0, 0));
-				mModel = glm::rotate(mModel, glm::radians(m_vRotation.y), glm::vec3(0, 1, 0));
-				mModel = glm::rotate(mModel, glm::radians(m_vRotation.z), glm::vec3(0, 0, 1));
-				// Calc the new scale factors
-				fXScale *= m_vScale.x * m_fRenderAspectRatio;
-				fYScale *= m_vScale.y * m_fRenderAspectRatio;
-				m_pShader->setValue("projection", mProjection);
-				m_pShader->setValue("view", mView);
-			}
-
-			mModel = glm::scale(mModel, glm::vec3(fXScale, fYScale, 0.0f));
-			m_pShader->setValue("model", mModel);
+			m_demo.m_pRes->setQuadPlacement(m_pShader, {
+				.fullscreen = m_bFullscreen,
+				.fitToContent = m_bFitToContent,
+				.contentAspectRatio = m_fTexAspectRatio,
+				.translation = m_vTranslation,
+				.rotation = m_vRotation,
+				.scale = m_vScale
+			});
 			m_pShader->setValue("screenTexture", m_iImageTexUnitID);
 			m_pTexture->bind(m_iImageTexUnitID);
 			

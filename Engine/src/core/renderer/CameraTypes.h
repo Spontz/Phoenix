@@ -36,11 +36,15 @@ namespace Phoenix {
 		void divideMovementSpeed(float speed) override;
 		bool capturePos(const std::string ID) override;
 		void reset() override;
+		// Sets the direction the camera keeps upright, around which yaw and pitch still apply
+		void setUpVector(glm::vec3 const& up) override;
 
 	private:
 		// Calculates the front vector from the Camera's (updated) Euler Angles
 		void setRollMatrix(glm::mat3& m, glm::vec3 const& f);
 		void updateCameraVectors();
+
+		glm::vec3 m_WorldUp = DEFAULT_CAM_WORLD_UP;
 	};
 
 	// Projection Target Camera: Similar to ProjectionFree camera, but target can be specified
@@ -48,6 +52,10 @@ namespace Phoenix {
 	class CameraProjectionTarget final : public Camera
 	{
 	public:
+		// The angles rotate the view on top of the look-at direction: none by default, so that the
+		// camera looks exactly at its target
+		static constexpr float DEFAULT_CAM_YAW = 0.0f;
+
 		CameraProjectionTarget(glm::vec3 const& position, glm::vec3 const& target);
 
 	public:

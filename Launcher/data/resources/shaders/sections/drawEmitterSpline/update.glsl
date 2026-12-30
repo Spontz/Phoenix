@@ -2,10 +2,10 @@
 #version 450 core
 
 layout (location = 0) in vec3 Position;
-layout (location = 1) in vec3 Velocity;
-layout (location = 2) in float StartTime;
-layout (location = 3) in vec3 InitVelocity;
-layout (location = 4) in vec3 Color;
+layout (location = 2) in vec3 Velocity;
+layout (location = 10) in float StartTime;
+layout (location = 5) in vec3 InitVelocity;
+layout (location = 1) in vec3 Color;
 
 // Info sent to Transform Feedback Buffer
 out vec3	o_Position;

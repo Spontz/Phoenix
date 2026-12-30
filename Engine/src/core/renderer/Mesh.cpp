@@ -5,6 +5,7 @@
 #include "core/renderer/Texture.h"
 #include "core/renderer/Shader.h"
 #include "core/renderer/Mesh.h"
+#include "core/renderer/Primitives.h"
 #include "core/renderer/VertexArray.h"
 
 
@@ -143,28 +144,7 @@ namespace Phoenix {
 	// initializes all the buffer objects/arrays
 	void Mesh::setupMesh()
 	{
-		// Allocate Vertex Array
-		m_VertexArray = std::make_shared<VertexArray>();
-
-		// Create & Load the Vertex Buffer
-		auto spVB = std::make_shared<VertexBuffer>(&m_vertices[0], static_cast<uint32_t>(m_vertices.size() * sizeof(Vertex)));
-		spVB->SetLayout({
-			{ ShaderDataType::Float3,	"aPos"},
-			{ ShaderDataType::Float3,	"aNormal"},
-			{ ShaderDataType::Float2,	"aTexCoords"},
-			{ ShaderDataType::Float3,	"aTangent"},
-			{ ShaderDataType::Float3,	"aBiTangent"},
-			{ ShaderDataType::UInt4,	"aBoneID"},
-			{ ShaderDataType::Float4,	"aBoneWeight"}
-			});
-
-		m_VertexArray->AddVertexBuffer(spVB);
-
-		// Create & Load the Index Buffer
-		auto pIB = std::make_shared<IndexBuffer>(&m_indices[0], static_cast<uint32_t>(m_indices.size()));
-		m_VertexArray->SetIndexBuffer(pIB);
-
-		m_VertexArray->unbind();
+		m_VertexArray = createVertexArray(m_vertices, m_indices);
 	}
 
 	void Mesh::setMaterialShaderVars(SP_Shader shader, uint32_t startTexUnit)

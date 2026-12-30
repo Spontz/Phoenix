@@ -59,7 +59,53 @@ Start-Process `
 
 `Launcher\data\config\control.spo` must contain `slave 1` for the editor API to listen on `127.0.0.1:29100`.
 
+## Documentation
+
+The [docs](docs/README.md) folder explains how to write a demo:
+
+* [Scripting](docs/scripting.md): `.spo` format, expressions, shader uniforms and splines.
+* [Configuration](docs/configuration.md): `control.spo`, `graphics.spo` and `loader.spo`.
+* [Section reference](docs/README.md#section-reference): what each section does, its parameters and variables, and examples.
+
 ## Shader reference
+
+### Vertex layout
+
+Models and built-in primitives (fullscreen quad, cubes, skybox, grid) share the layout of the Phoenix Shader Editor. It is defined in [VertexLayout.h](Engine/src/core/renderer/VertexLayout.h). A shader only declares the attributes it reads.
+
+| Location | Attribute | Type |
+|---|---|---|
+| 0 | `aPos` | `vec3` |
+| 1 | `aNormal` | `vec3` |
+| 2 | `aTexCoords` | `vec2` |
+| 3 | `aTangent` | `vec3` |
+| 4 | `aBiTangent` | `vec3` |
+| 5 | `aBoneID` | `uvec4` |
+| 6 | `aBoneWeight` | `vec4` |
+| 7 to 10 | `aInstanceMatrix` (instanced draws only) | `mat4` |
+
+Quad shaders (`drawQuad`, `drawImage`, `drawVideo`, `drawFbo2`, the `efx*` sections and similar) read the texture coordinates from location 2:
+
+```glsl
+layout (location = 0) in vec3 aPos;
+layout (location = 2) in vec2 aTexCoords;
+```
+
+Particle shaders read the simulation buffer, which has its own locations, shared by all the particle sections:
+
+| Location | Attribute | Location | Attribute |
+|---|---|---|---|
+| 0 | Position the particle is drawn from | 7 | Rotation |
+| 1 | Color | 8 | Age |
+| 2 | Velocity | 9 | Life |
+| 3 | Initial position (when 0 holds the simulated one) | 10 | Start time |
+| 4 | Initial color (when 1 holds the simulated one) | 11 | Type |
+| 5 | Initial velocity | 12 | ID |
+| 6 | Randomness | | |
+
+In `drawParticles`, `drawParticlesImage`, `drawParticlesScene`, `drawParticlesFbo` and `drawParticleMorphing`, locations 0 and 1 hold the initial position and color.
+
+Shaders written for the previous layout must be updated: quad texture coordinates moved from location 1 to 2, and most particle attributes changed location.
 
 ### Uniforms supplied by the engine
 

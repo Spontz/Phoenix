@@ -1,11 +1,11 @@
 #type vertex
 #version 440 core
-layout (location = 0) in int Type;
-layout (location = 1) in int ID;
-layout (location = 2) in vec3 InitPosition;
-layout (location = 3) in vec3 Randomness;
-layout (location = 4) in vec4 InitColor;
-layout (location = 5) in float Life;
+layout (location = 11) in int Type;
+layout (location = 12) in int ID;
+layout (location = 0) in vec3 InitPosition;
+layout (location = 6) in vec3 Randomness;
+layout (location = 1) in vec4 InitColor;
+layout (location = 9) in float Life;
 
 uniform mat4 m4ViewModel; // view x Model matrix
 uniform float fTime;

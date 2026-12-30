@@ -3,19 +3,13 @@
 
 #include "main.h"
 #include "core/renderer/ParticleSystem.h"
+#include "core/renderer/VertexLayout.h"
 #include <math.h>
 
 namespace Phoenix {
 
 	constexpr int RANDOM_TEXTURE_UNIT = 0;
 
-	// TODO: QUITAR ESTO Y USAR LOS VB QUE TENEMOS EN EL ENGINE!!
-	constexpr int LOC_TYPE = 0;
-	constexpr int LOC_POSITION = 1;
-	constexpr int LOC_VELOCITY = 2;
-	constexpr int LOC_COLOR = 3;
-	constexpr int LOC_LIFETIME = 4;
-	
 	constexpr int BINDING_UPDATE = 0;
 	constexpr int BINDING_BILLBOARD = 1;
 
@@ -116,41 +110,17 @@ namespace Phoenix {
 		// Setup Vertex Attribute formats
 		// Definitions for Update shader Binding
 		glBindVertexBuffer(BINDING_UPDATE, m_particleBuffer[0], 0, sizeof(Particle));
-
-		glEnableVertexAttribArray(LOC_TYPE);
-		glVertexAttribIFormat(LOC_TYPE, 1, GL_INT, offsetof(Particle, Type));	// Type (4 bytes)
-		glVertexAttribBinding(LOC_TYPE, BINDING_UPDATE);
-
-		glEnableVertexAttribArray(LOC_POSITION);
-		glVertexAttribFormat(LOC_POSITION, 3, GL_FLOAT, GL_FALSE, offsetof(Particle, Pos));	// Position (12 bytes)
-		glVertexAttribBinding(LOC_POSITION, BINDING_UPDATE);
-
-		glEnableVertexAttribArray(LOC_VELOCITY);
-		glVertexAttribFormat(LOC_VELOCITY, 3, GL_FLOAT, GL_FALSE, offsetof(Particle, Vel));	// Velocity (12 bytes)
-		glVertexAttribBinding(LOC_VELOCITY, BINDING_UPDATE);
-
-		glEnableVertexAttribArray(LOC_COLOR);
-		glVertexAttribFormat(LOC_COLOR, 3, GL_FLOAT, GL_FALSE, offsetof(Particle, Col));	// Color (12 bytes)
-		glVertexAttribBinding(LOC_COLOR, BINDING_UPDATE);
-
-		glEnableVertexAttribArray(LOC_LIFETIME);
-		glVertexAttribFormat(LOC_LIFETIME, 1, GL_FLOAT, GL_FALSE, offsetof(Particle, lifeTime));	// Lifetime (4 bytes)
-		glVertexAttribBinding(LOC_LIFETIME, BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::Type, 1, GL_INT, offsetof(Particle, Type), BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::Position, 3, GL_FLOAT, offsetof(Particle, Pos), BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::Velocity, 3, GL_FLOAT, offsetof(Particle, Vel), BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::Color, 3, GL_FLOAT, offsetof(Particle, Col), BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::Age, 1, GL_FLOAT, offsetof(Particle, lifeTime), BINDING_UPDATE);
 
 		// Definitions for Billboard shader Binding
 		glBindVertexBuffer(BINDING_BILLBOARD, m_particleBuffer[0], 0, sizeof(Particle));
-
-		glEnableVertexAttribArray(LOC_TYPE);
-		glVertexAttribIFormat(LOC_TYPE, 1, GL_INT, offsetof(Particle, Type));	// Type (4 bytes)
-		glVertexAttribBinding(LOC_TYPE, BINDING_BILLBOARD);
-
-		glEnableVertexAttribArray(LOC_POSITION);
-		glVertexAttribFormat(LOC_POSITION, 3, GL_FLOAT, GL_FALSE, offsetof(Particle, Pos));	// Position (12 bytes)
-		glVertexAttribBinding(LOC_POSITION, BINDING_BILLBOARD);
-
-		glEnableVertexAttribArray(LOC_COLOR);
-		glVertexAttribFormat(LOC_COLOR, 3, GL_FLOAT, GL_FALSE, offsetof(Particle, Col));	// Color (12 bytes)
-		glVertexAttribBinding(LOC_COLOR, BINDING_BILLBOARD);
+		setParticleAttribute(ParticleAttribute::Type, 1, GL_INT, offsetof(Particle, Type), BINDING_BILLBOARD);
+		setParticleAttribute(ParticleAttribute::Position, 3, GL_FLOAT, offsetof(Particle, Pos), BINDING_BILLBOARD);
+		setParticleAttribute(ParticleAttribute::Color, 3, GL_FLOAT, offsetof(Particle, Col), BINDING_BILLBOARD);
 
 		// Make sure the VAO is not changed from the outside
 		glBindVertexArray(0);

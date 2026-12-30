@@ -4,6 +4,7 @@
 #include "main.h"
 
 #include "resource.h"
+#include "core/renderer/Primitives.h"
 
 namespace Phoenix {
 
@@ -67,157 +68,18 @@ namespace Phoenix {
 
 	void Resource::loadObjQuadFullscreen()
 	{
-		static constexpr float quadVertices[] = {
-			// positions   // texCoords
-			 -1,  1,  0, 1,
-			 -1, -1,  0, 0,
-			  1, -1,  1, 0,
-
-			 -1,  1,  0, 1,
-			  1, -1,  1, 0,
-			  1,  1,  1, 1
-		};
-
-		// Creatr the Vertex Array
-		m_spQuadFullScreen = std::make_shared<VertexArray>();
-
-		// Create & Load the Vertex Buffer
-		auto spVB = std::make_shared<VertexBuffer>(&quadVertices, static_cast<uint32_t>(sizeof(quadVertices)));
-		spVB->SetLayout({
-			{ ShaderDataType::Float2,	"aPos"},
-			{ ShaderDataType::Float2,	"aTexCoords"},
-			});
-
-		m_spQuadFullScreen->AddVertexBuffer(spVB);
-
-		// Create & Load the Index Buffer :: Not really needed since the vertice are already sorted
-		//uint32_t quadIndices[] = { 0,1,2,3,4,5 };
-		//IndexBuffer* ib = new IndexBuffer(&quadIndices[0], 6);
-		//m_pQuadFullScreen->SetIndexBuffer(ib);
-
-		m_spQuadFullScreen->unbind();
+		m_spQuadFullScreen = createVertexArray(createQuadVertices());
 	}
 
 	void Resource::loadObjSkybox()
 	{
-		static constexpr float skyboxVertices[] = {
-			// positions          
-			-1.0f,  1.0f, -1.0f,
-			-1.0f, -1.0f, -1.0f,
-			 1.0f, -1.0f, -1.0f,
-			 1.0f, -1.0f, -1.0f,
-			 1.0f,  1.0f, -1.0f,
-			-1.0f,  1.0f, -1.0f,
-
-			-1.0f, -1.0f,  1.0f,
-			-1.0f, -1.0f, -1.0f,
-			-1.0f,  1.0f, -1.0f,
-			-1.0f,  1.0f, -1.0f,
-			-1.0f,  1.0f,  1.0f,
-			-1.0f, -1.0f,  1.0f,
-
-			 1.0f, -1.0f, -1.0f,
-			 1.0f, -1.0f,  1.0f,
-			 1.0f,  1.0f,  1.0f,
-			 1.0f,  1.0f,  1.0f,
-			 1.0f,  1.0f, -1.0f,
-			 1.0f, -1.0f, -1.0f,
-
-			-1.0f, -1.0f,  1.0f,
-			-1.0f,  1.0f,  1.0f,
-			 1.0f,  1.0f,  1.0f,
-			 1.0f,  1.0f,  1.0f,
-			 1.0f, -1.0f,  1.0f,
-			-1.0f, -1.0f,  1.0f,
-
-			-1.0f,  1.0f, -1.0f,
-			 1.0f,  1.0f, -1.0f,
-			 1.0f,  1.0f,  1.0f,
-			 1.0f,  1.0f,  1.0f,
-			-1.0f,  1.0f,  1.0f,
-			-1.0f,  1.0f, -1.0f,
-
-			-1.0f, -1.0f, -1.0f,
-			-1.0f, -1.0f,  1.0f,
-			 1.0f, -1.0f, -1.0f,
-			 1.0f, -1.0f, -1.0f,
-			-1.0f, -1.0f,  1.0f,
-			 1.0f, -1.0f,  1.0f
-		};
-
-		// Creatr the Vertex Array
-		m_spSkybox = std::make_shared<VertexArray>();
-
-		// Create & Load the Vertex Buffer
-		auto spVB = std::make_shared<VertexBuffer>(&skyboxVertices, static_cast<uint32_t>(sizeof(skyboxVertices)));
-		spVB->SetLayout({
-			{ ShaderDataType::Float3,	"aPos"},
-			});
-
-		m_spSkybox->AddVertexBuffer(spVB);
-		m_spSkybox->unbind();
+		// The skybox shader uses the positions as cubemap directions
+		m_spSkybox = createVertexArray(createCubeVertices(1.0f));
 	}
 
 	void Resource::loadObjCube()
 	{
-		static constexpr float qubeVertices[] = {
-			// positions          // normals           // texture coords
-			-0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  0.0f,  0.0f,
-			 0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  1.0f,  0.0f,
-			 0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  1.0f,  1.0f,
-			 0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  1.0f,  1.0f,
-			-0.5f,  0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  0.0f,  1.0f,
-			-0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f,  0.0f,  0.0f,
-
-			-0.5f, -0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  0.0f,  0.0f,
-			 0.5f, -0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  1.0f,  0.0f,
-			 0.5f,  0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  1.0f,  1.0f,
-			 0.5f,  0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  1.0f,  1.0f,
-			-0.5f,  0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  0.0f,  1.0f,
-			-0.5f, -0.5f,  0.5f,  0.0f,  0.0f,  1.0f,  0.0f,  0.0f,
-
-			-0.5f,  0.5f,  0.5f, -1.0f,  0.0f,  0.0f,  1.0f,  0.0f,
-			-0.5f,  0.5f, -0.5f, -1.0f,  0.0f,  0.0f,  1.0f,  1.0f,
-			-0.5f, -0.5f, -0.5f, -1.0f,  0.0f,  0.0f,  0.0f,  1.0f,
-			-0.5f, -0.5f, -0.5f, -1.0f,  0.0f,  0.0f,  0.0f,  1.0f,
-			-0.5f, -0.5f,  0.5f, -1.0f,  0.0f,  0.0f,  0.0f,  0.0f,
-			-0.5f,  0.5f,  0.5f, -1.0f,  0.0f,  0.0f,  1.0f,  0.0f,
-
-			 0.5f,  0.5f,  0.5f,  1.0f,  0.0f,  0.0f,  1.0f,  0.0f,
-			 0.5f,  0.5f, -0.5f,  1.0f,  0.0f,  0.0f,  1.0f,  1.0f,
-			 0.5f, -0.5f, -0.5f,  1.0f,  0.0f,  0.0f,  0.0f,  1.0f,
-			 0.5f, -0.5f, -0.5f,  1.0f,  0.0f,  0.0f,  0.0f,  1.0f,
-			 0.5f, -0.5f,  0.5f,  1.0f,  0.0f,  0.0f,  0.0f,  0.0f,
-			 0.5f,  0.5f,  0.5f,  1.0f,  0.0f,  0.0f,  1.0f,  0.0f,
-
-			-0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,  0.0f,  1.0f,
-			 0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,  1.0f,  1.0f,
-			 0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,  1.0f,  0.0f,
-			 0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,  1.0f,  0.0f,
-			-0.5f, -0.5f,  0.5f,  0.0f, -1.0f,  0.0f,  0.0f,  0.0f,
-			-0.5f, -0.5f, -0.5f,  0.0f, -1.0f,  0.0f,  0.0f,  1.0f,
-
-			-0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f,  0.0f,  1.0f,
-			 0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f,  1.0f,  1.0f,
-			 0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,  1.0f,  0.0f,
-			 0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,  1.0f,  0.0f,
-			-0.5f,  0.5f,  0.5f,  0.0f,  1.0f,  0.0f,  0.0f,  0.0f,
-			-0.5f,  0.5f, -0.5f,  0.0f,  1.0f,  0.0f,  0.0f,  1.0f
-		};
-
-		// Creatr the Vertex Array
-		m_spCube = std::make_shared<VertexArray>();
-
-		// Create & Load the Vertex Buffer
-		auto spVB = std::make_shared<VertexBuffer>(&qubeVertices, static_cast<uint32_t>(sizeof(qubeVertices)));
-		spVB->SetLayout({
-			{ ShaderDataType::Float3,	"aPos"},
-			{ ShaderDataType::Float3,	"aNormal"},
-			{ ShaderDataType::Float2,	"aTexCoords"},
-			});
-
-		m_spCube->AddVertexBuffer(spVB);
-		m_spCube->unbind();
+		m_spCube = createVertexArray(createCubeVertices(0.5f));
 	}
 
 	void Resource::loadShaders()
@@ -287,47 +149,57 @@ namespace Phoenix {
 			}
 		}
 
-		// Creatr the Vertex Array
-		m_spGrid = std::make_shared<VertexArray>();
-
-		// Create & Load the Vertex Buffer
-		auto spVB = std::make_shared<VertexBuffer>(
-			&vertices[0],
-			static_cast<uint32_t>(sizeof(glm::vec3)) * static_cast<uint32_t>(vertices.size())
-			);
-
-		spVB->SetLayout({ {ShaderDataType::Float3, "aPos"} });
-		m_spGrid->AddVertexBuffer(spVB);
-
-		// Create & Load the Index Buffer :: Not really needed since the vertice are already sorted
-		auto spIB = std::make_shared<IndexBuffer>(indices.data(), static_cast<uint32_t>(indices.size()));
-		m_spGrid->SetIndexBuffer(spIB);
-
-		m_spGrid->unbind();
+		std::vector<Vertex> gridVertices(vertices.size());
+		for (size_t i = 0; i < vertices.size(); ++i)
+			gridVertices[i].Position = vertices[i];
+		m_spGrid = createVertexArray(gridVertices, indices);
 	}
 
 	void Resource::loadAxisLine()
 	{
-		std::array<glm::vec3, 2> vertices = { glm::vec3(0, 0, 0) , glm::vec3(1, 0, 0) };
-		std::array<uint32_t, 2> indices = { 0, 1 };
-	
-		// Creatr the Vertex Array
-		m_spAxisLine = std::make_shared<VertexArray>();
+		std::vector<Vertex> vertices(2);
+		vertices[1].Position = glm::vec3(1, 0, 0);
+		m_spAxisLine = createVertexArray(vertices, { 0, 1 });
+	}
 
-		// Create & Load the Vertex Buffer
-		auto spVB = std::make_shared<VertexBuffer>(
-			&vertices[0],
-			static_cast<uint32_t>(sizeof(glm::vec3)) * static_cast<uint32_t>(vertices.size())
-		);
+	void Resource::setQuadPlacement(const SP_Shader& spShader, const QuadPlacement& placement)
+	{
+		// A placed quad takes its proportions from the scale
+		const float renderAspectRatio = placement.fullscreen
+			? m_demo.m_Window->GetCurrentViewport().GetAspectRatio()
+			: placement.scale.x / placement.scale.y;
 
-		spVB->SetLayout({ {ShaderDataType::Float3, "aPos"} });
-		m_spAxisLine->AddVertexBuffer(spVB);
+		float xScale = 1.0f;
+		float yScale = 1.0f;
+		if (placement.fitToContent) {
+			if (placement.contentAspectRatio > renderAspectRatio)
+				yScale = renderAspectRatio / placement.contentAspectRatio;
+			else
+				xScale = placement.contentAspectRatio / renderAspectRatio;
+		}
+		if (placement.flipY)
+			yScale = -yScale;
 
-		// Create & Load the Index Buffer :: Not really needed since the vertice are already sorted
-		auto spIB = std::make_shared<IndexBuffer>(indices.data(), static_cast<uint32_t>(indices.size()));
-		m_spAxisLine->SetIndexBuffer(spIB);
+		glm::mat4 projection = glm::identity<glm::mat4>();
+		glm::mat4 view = glm::identity<glm::mat4>();
+		glm::mat4 model = glm::identity<glm::mat4>();
 
-		m_spAxisLine->unbind();
+		if (!placement.fullscreen) {
+			projection = m_demo.m_cameraManager.getActiveProjection();
+			view = m_demo.m_cameraManager.getActiveView();
+
+			model = glm::translate(model, placement.translation);
+			model = glm::rotate(model, glm::radians(placement.rotation.x), glm::vec3(1, 0, 0));
+			model = glm::rotate(model, glm::radians(placement.rotation.y), glm::vec3(0, 1, 0));
+			model = glm::rotate(model, glm::radians(placement.rotation.z), glm::vec3(0, 0, 1));
+			xScale *= placement.scale.x * renderAspectRatio;
+			yScale *= placement.scale.y * renderAspectRatio;
+		}
+		model = glm::scale(model, glm::vec3(xScale, yScale, 0.0f));
+
+		spShader->setValue("projection", projection);
+		spShader->setValue("view", view);
+		spShader->setValue("model", model);
 	}
 
 	// Draw a Quad with texture in full screen with alpha

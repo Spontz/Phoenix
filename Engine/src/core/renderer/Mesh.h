@@ -11,47 +11,18 @@
 #include "core/renderer/Texture.h"
 #include "core/renderer/Shader.h"
 #include "core/renderer/VertexArray.h"
+#include "core/renderer/VertexLayout.h"
 
 #include <string>
 #include <vector>
 
 namespace Phoenix {
 
-constexpr uint32_t NUM_BONES_PER_VERTEX = 4; // Number of Bones per Vertex
-
 	struct BoneInfo
 	{
 		int32_t		id = -1;
 		glm::mat4	BoneOffset = glm::mat4(0.0f);
 		glm::mat4	FinalTransformation = glm::mat4(0.0f);
-	};
-
-	struct VertexBoneData
-	{
-		GLuint IDs[NUM_BONES_PER_VERTEX];
-		GLfloat Weights[NUM_BONES_PER_VERTEX];
-
-		VertexBoneData() { Reset(); }
-
-		void Reset()
-		{
-			for (unsigned int i = 0; i < NUM_BONES_PER_VERTEX; ++i)
-			{
-				IDs[i] = 0;
-				Weights[i] = 0;
-			}
-		}
-
-		void AddBoneData(unsigned int BoneID, float Weight);
-	};
-
-	struct Vertex {
-		glm::vec3		Position = { 0.0f, 0.0f, 0.0f };
-		glm::vec3		Normal = { 0.0f, 0.0f, 0.0f };
-		glm::vec2		TexCoords = { 0.0f, 0.0f };
-		glm::vec3		Tangent = { 0.0f, 0.0f, 0.0f };
-		glm::vec3		Bitangent = { 0.0f, 0.0f, 0.0f };
-		VertexBoneData	Bone;
 	};
 
 	struct UniqueVertex {

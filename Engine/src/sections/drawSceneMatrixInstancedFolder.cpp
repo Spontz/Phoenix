@@ -78,18 +78,6 @@ namespace Phoenix {
 			delete m_pExprPosition;
 		if (m_pVars)
 			delete m_pVars;
-
-		//m_pModel.clear();
-		//m_pModelInstance.clear();
-
-		/*
-		// Deltes all model instances
-		for (auto const& pModelInstance : m_pModelInstance) {
-			delete pModelInstance;
-		}
-		m_pModelInstance.clear();
-		*/
-		// TODO: FIX A BUG CLEARING DATA!!
 	}
 
 	bool sDrawSceneMatrixInstancedFolder::load()
@@ -183,6 +171,7 @@ namespace Phoenix {
 		m_pExprPosition->SymbolTable.add_variable("AnimationTime", m_fAnimationTime);
 		m_pExprPosition->SymbolTable.add_variable("n", m_fCurrInsID);
 		m_pExprPosition->SymbolTable.add_variable("instances", m_fNumInstancesPerObject);
+		m_pExprPosition->SymbolTable.add_variable("copies", m_fNumInstancesPerObject);	// Same as "instances"
 		m_pExprPosition->SymbolTable.add_variable("n_total", m_fNumTotalInstances);
 		m_pExprPosition->SymbolTable.add_variable("x", m_vCurrInsPos.x);
 		m_pExprPosition->SymbolTable.add_variable("y", m_vCurrInsPos.y);
@@ -369,11 +358,13 @@ namespace Phoenix {
 				// Evaluate the expression
 				m_pExprPosition->executeFormula();
 
+				// Each model has its own matrices, so they are indexed by copy (j).
+				// "object" counts the copies of all the models, for the "n" variable.
 				// Copy previous model object matrix, before model matrix changes
 				// todo: move ouside the FOR??
-				mi->copyMatrices(object);
+				mi->copyMatrices(j);
 
-				my_obj_model = &(mi->m_pModelMatrix[object]);
+				my_obj_model = &(mi->m_pModelMatrix[j]);
 				*my_obj_model = matrixModel;
 				*my_obj_model = glm::translate(*my_obj_model, m_vCurrInsPos);
 
@@ -388,7 +379,7 @@ namespace Phoenix {
 				// This is required on the first call of this function, where the prev_model and obj_model matrix are not initilized
 				// TODO: Move outside this for???
 				if (initPrevMatrix)
-					mi->copyMatrices(object);
+					mi->copyMatrices(j);
 
 				object++;
 				m_fCurrInsID = static_cast<float>(object);

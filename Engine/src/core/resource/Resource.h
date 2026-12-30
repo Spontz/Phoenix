@@ -11,6 +11,17 @@
 
 namespace Phoenix {
 
+	// Placement of a quad that shows an image, video or FBO: covering the viewport or in the 3D scene
+	struct QuadPlacement final {
+		bool		fullscreen = true;			// Cover the viewport, ignoring the transform
+		bool		fitToContent = false;		// Keep the aspect ratio of the content instead of stretching it
+		bool		flipY = false;				// For content stored top to bottom, like video frames
+		float		contentAspectRatio = 1.0f;
+		glm::vec3	translation = { 0, 0, 0 };
+		glm::vec3	rotation = { 0, 0, 0 };		// Euler angles in degrees
+		glm::vec3	scale = { 1, 1, 1 };
+	};
+
 	class Resource final {
 	public:
 		Resource();
@@ -19,6 +30,9 @@ namespace Phoenix {
 	public:
 		void loadAllResources();
 		void unloadAllResources();
+
+		// Sets the "projection", "view" and "model" uniforms that place the quad
+		void setQuadPlacement(const SP_Shader& spShader, const QuadPlacement& placement);
 
 		void drawQuadFS(); // Draws a quad in fullscreen
 		void drawQuadFS(SP_Texture spTex, float alpha); // Draws a quad in fullscreen with alpha

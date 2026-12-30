@@ -7,6 +7,7 @@
 #include "SpzDeclare.h"
 
 #include <array>
+#include <optional>
 
 namespace Phoenix {
 
@@ -70,6 +71,13 @@ namespace Phoenix {
 			DataType(getShaderDataType(type))
 		{
 		}
+		// Element bound to a given attribute location, instead of the next free one
+		BufferElement(ShaderDataType type, const std::string& name, uint32_t location)
+			:
+			BufferElement(type, name)
+		{
+			Location = location;
+		}
 
 	public:
 		static const ShaderDataTypeTable& getShaderDataType(ShaderDataType type)
@@ -89,6 +97,7 @@ namespace Phoenix {
 		size_t Offset = 0;
 		bool Normalized = false;
 		ShaderDataTypeTable DataType;
+		std::optional<uint32_t> Location;
 	};
 
 	class BufferLayout final

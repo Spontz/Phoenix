@@ -1,14 +1,14 @@
 #type vertex
 #version 450 core
 
-layout (location = 0) in int Type;
-layout (location = 1) in int ID;
-layout (location = 2) in vec3 InitPosition;
-layout (location = 3) in vec3 Position;
-layout (location = 4) in vec3 Randomness;
-layout (location = 5) in vec3 Rotation;
-layout (location = 6) in vec3 InitColor;
-layout (location = 7) in vec3 Color;
+layout (location = 11) in int Type;
+layout (location = 12) in int ID;
+layout (location = 3) in vec3 InitPosition;
+layout (location = 0) in vec3 Position;
+layout (location = 6) in vec3 Randomness;
+layout (location = 7) in vec3 Rotation;
+layout (location = 4) in vec3 InitColor;
+layout (location = 1) in vec3 Color;
 layout (location = 8) in float Age;
 layout (location = 9) in float Life;
 

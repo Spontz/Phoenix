@@ -3,22 +3,11 @@
 
 #include "main.h"
 #include "core/renderer/ParticleSystemEx.h"
+#include "core/renderer/VertexLayout.h"
 
 namespace Phoenix {
 
 	constexpr int RANDOM_TEXTURE_UNIT = 0;
-
-	// TODO: QUITAR ESTO Y USAR LOS VB QUE TENEMOS EN EL ENGINE!!
-	constexpr int LOC_TYPE = 0;
-	constexpr int LOC_ID = 1;
-	constexpr int LOC_INITPOSITION = 2;
-	constexpr int LOC_POSITION = 3;
-	constexpr int LOC_RANDOMNESS = 4;
-	constexpr int LOC_ROTATION = 5;
-	constexpr int LOC_INITCOLOR = 6;
-	constexpr int LOC_COLOR = 7;
-	constexpr int LOC_AGE = 8;
-	constexpr int LOC_LIFE = 9;
 
 	constexpr int BINDING_UPDATE = 0;
 	constexpr int BINDING_BILLBOARD = 1;
@@ -108,61 +97,22 @@ namespace Phoenix {
 		// Setup Vertex Attribute formats
 		// Definitions for Update shader Binding
 		glBindVertexBuffer(BINDING_UPDATE, m_particleBuffer[0], 0, sizeof(Particle));
-
-		glEnableVertexAttribArray(LOC_TYPE);
-		glVertexAttribIFormat(LOC_TYPE, 1, GL_INT, offsetof(Particle, Type));
-		glVertexAttribBinding(LOC_TYPE, BINDING_UPDATE);
-
-		glEnableVertexAttribArray(LOC_ID);
-		glVertexAttribIFormat(LOC_ID, 1, GL_INT, offsetof(Particle, ID));
-		glVertexAttribBinding(LOC_ID, BINDING_UPDATE);
-
-		glEnableVertexAttribArray(LOC_INITPOSITION);
-		glVertexAttribFormat(LOC_INITPOSITION, 3, GL_FLOAT, GL_FALSE, offsetof(Particle, InitPosition));
-		glVertexAttribBinding(LOC_INITPOSITION, BINDING_UPDATE);
-
-		glEnableVertexAttribArray(LOC_POSITION);
-		glVertexAttribFormat(LOC_POSITION, 3, GL_FLOAT, GL_FALSE, offsetof(Particle, Position));
-		glVertexAttribBinding(LOC_POSITION, BINDING_UPDATE);
-
-		glEnableVertexAttribArray(LOC_RANDOMNESS);
-		glVertexAttribFormat(LOC_RANDOMNESS, 3, GL_FLOAT, GL_FALSE, offsetof(Particle, Randomness));
-		glVertexAttribBinding(LOC_RANDOMNESS, BINDING_UPDATE);
-
-		glEnableVertexAttribArray(LOC_ROTATION);
-		glVertexAttribFormat(LOC_ROTATION, 3, GL_FLOAT, GL_FALSE, offsetof(Particle, Rotation));
-		glVertexAttribBinding(LOC_ROTATION, BINDING_UPDATE);
-
-		glEnableVertexAttribArray(LOC_INITCOLOR);
-		glVertexAttribFormat(LOC_INITCOLOR, 3, GL_FLOAT, GL_FALSE, offsetof(Particle, InitColor));
-		glVertexAttribBinding(LOC_INITCOLOR, BINDING_UPDATE);
-
-		glEnableVertexAttribArray(LOC_COLOR);
-		glVertexAttribFormat(LOC_COLOR, 3, GL_FLOAT, GL_FALSE, offsetof(Particle, Color));
-		glVertexAttribBinding(LOC_COLOR, BINDING_UPDATE);
-
-		glEnableVertexAttribArray(LOC_AGE);
-		glVertexAttribFormat(LOC_AGE, 1, GL_FLOAT, GL_FALSE, offsetof(Particle, Age));
-		glVertexAttribBinding(LOC_AGE, BINDING_UPDATE);
-
-		glEnableVertexAttribArray(LOC_LIFE);
-		glVertexAttribFormat(LOC_LIFE, 1, GL_FLOAT, GL_FALSE, offsetof(Particle, Life));
-		glVertexAttribBinding(LOC_LIFE, BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::Type, 1, GL_INT, offsetof(Particle, Type), BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::ID, 1, GL_INT, offsetof(Particle, ID), BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::InitPosition, 3, GL_FLOAT, offsetof(Particle, InitPosition), BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::Position, 3, GL_FLOAT, offsetof(Particle, Position), BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::Randomness, 3, GL_FLOAT, offsetof(Particle, Randomness), BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::Rotation, 3, GL_FLOAT, offsetof(Particle, Rotation), BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::InitColor, 3, GL_FLOAT, offsetof(Particle, InitColor), BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::Color, 3, GL_FLOAT, offsetof(Particle, Color), BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::Age, 1, GL_FLOAT, offsetof(Particle, Age), BINDING_UPDATE);
+		setParticleAttribute(ParticleAttribute::Life, 1, GL_FLOAT, offsetof(Particle, Life), BINDING_UPDATE);
 
 		// Definitions for Billboard shader Binding
 		glBindVertexBuffer(BINDING_BILLBOARD, m_particleBuffer[0], 0, sizeof(Particle));
-
-		glEnableVertexAttribArray(LOC_TYPE);
-		glVertexAttribIFormat(LOC_TYPE, 1, GL_INT, offsetof(Particle, Type));
-		glVertexAttribBinding(LOC_TYPE, BINDING_BILLBOARD);
-
-		glEnableVertexAttribArray(LOC_POSITION);
-		glVertexAttribFormat(LOC_POSITION, 3, GL_FLOAT, GL_FALSE, offsetof(Particle, Position));
-		glVertexAttribBinding(LOC_POSITION, BINDING_BILLBOARD);
-
-		glEnableVertexAttribArray(LOC_COLOR);
-		glVertexAttribFormat(LOC_COLOR, 3, GL_FLOAT, GL_FALSE, offsetof(Particle, Color));
-		glVertexAttribBinding(LOC_COLOR, BINDING_BILLBOARD);
+		setParticleAttribute(ParticleAttribute::Type, 1, GL_INT, offsetof(Particle, Type), BINDING_BILLBOARD);
+		setParticleAttribute(ParticleAttribute::Position, 3, GL_FLOAT, offsetof(Particle, Position), BINDING_BILLBOARD);
+		setParticleAttribute(ParticleAttribute::Color, 3, GL_FLOAT, offsetof(Particle, Color), BINDING_BILLBOARD);
 
 		// Make sure the VAO is not changed from the outside
 		glBindVertexArray(0);

@@ -19,14 +19,15 @@ namespace Phoenix {
 			Shell = 2
 		};
 
+		// Attribute locations: see ParticleAttribute in VertexLayout.h
 		struct Particle
 		{
-			ParticleType	Type;			// Particle Type:		loc 0
-			int32_t			ID;				// Particle ID:			loc 1
-			glm::vec3		InitPosition;	// Initial position:	loc 2
-			glm::vec3		Randomness;		// Ramdomness:			loc 3
-			glm::vec4		InitColor;		// Initial color:		loc 4
-			float			Life;			// Life:				loc 5
+			ParticleType	Type;			// Particle Type
+			int32_t			ID;				// Particle ID
+			glm::vec3		InitPosition;	// Initial position (at ParticleAttribute::Position)
+			glm::vec3		Randomness;		// Ramdomness
+			glm::vec4		InitColor;		// Initial color (at ParticleAttribute::Color)
+			float			Life;			// Life
 		};
 
 		ParticleMesh();

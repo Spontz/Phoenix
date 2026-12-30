@@ -18,14 +18,17 @@ namespace Phoenix {
 		void unbind() const;
 
 		void AddVertexBuffer(SP_VertexBuffer const& spVertexBuffer);
+		// Points the attributes of a per-instance buffer to it, replacing the previous one. The vertex
+		// array does not keep it: the caller owns the buffer and binds it before every instanced draw.
+		void BindInstanceBuffer(SP_VertexBuffer const& spVertexBuffer);
 		void SetIndexBuffer(SP_IndexBuffer const& spIndexBuffer);
 		
 		const std::vector<SP_VertexBuffer>& getVertexBuffers() const;
-		const uint32_t getVertexBufferSize() const;
-		const int32_t getVertexBufferIDByName(std::string_view vbName) const;
 		SP_IndexBuffer getIndexBuffer() const;
 
 	private:
+		void setAttributes(VertexBuffer const& vertexBuffer);
+
 		uint32_t m_rendererID; // Our "VAO"
 		uint32_t m_vertexBufferIndex = 0;
 		std::vector<SP_VertexBuffer> m_vertexBuffers;

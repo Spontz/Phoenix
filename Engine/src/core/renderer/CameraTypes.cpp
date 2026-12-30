@@ -128,6 +128,7 @@ namespace Phoenix {
 		m_Position = DEFAULT_CAM_POSITION;
 		m_Target = DEFAULT_CAM_TARGET;
 		m_Up = DEFAULT_CAM_UP;
+		m_WorldUp = DEFAULT_CAM_WORLD_UP;
 		m_Right = DEFAULT_CAM_RIGHT;
 
 		// Euler angles
@@ -178,8 +179,17 @@ namespace Phoenix {
 		glm::mat3 rollMatrix;
 		setRollMatrix(rollMatrix, front);
 		// Also re-calculate the Right and Up vector
-		m_Right = glm::normalize(glm::cross(m_Front, rollMatrix * DEFAULT_CAM_WORLD_UP));  // Normalize the vectors, because their length gets closer to 0 the more you look up or down which results in slower movement.
+		const glm::vec3 right = glm::cross(m_Front, rollMatrix * m_WorldUp);
+		// There is no Right vector when looking exactly along the up direction: keep the previous one
+		if (glm::dot(right, right) > 0.0f)
+			m_Right = glm::normalize(right);  // Normalize the vectors, because their length gets closer to 0 the more you look up or down which results in slower movement.
 		m_Up = glm::normalize(glm::cross(m_Right, m_Front));
+	}
+
+	void CameraProjectionFPS::setUpVector(glm::vec3 const& up)
+	{
+		// A null vector does not define a direction
+		m_WorldUp = glm::length(up) > 0.0f ? glm::normalize(up) : DEFAULT_CAM_WORLD_UP;
 	}
 
 
@@ -192,6 +202,7 @@ namespace Phoenix {
 
 		m_Position = position;
 		m_Target = target;
+		m_Yaw = DEFAULT_CAM_YAW;
 	}
 
 	const glm::mat4 CameraProjectionTarget::getProjection()

@@ -195,7 +195,9 @@ namespace Phoenix {
 			spline[0]->MotionCalcStep(new_pos, runTime, false);
 
 			m_vCamFinalPos = glm::vec3(new_pos[0], new_pos[1], new_pos[2]);
-			m_vCamFinalUp = glm::vec3(new_pos[3], new_pos[4], new_pos[5]);
+			// Columns 3 to 5 hold the up vector the camera had when it was captured, which already
+			// results from yaw, pitch and roll: using it as the up direction would apply them twice
+			m_vCamFinalUp = CameraProjectionFPS::DEFAULT_CAM_UP;
 			m_fCamFinalYaw = new_pos[6];
 			m_fCamFinalPitch = new_pos[7];
 			m_fCamFinalRoll = new_pos[8];

@@ -1,11 +1,11 @@
 #type vertex
 #version 450 core
 
-layout (location = 0) in int Type;
-layout (location = 1) in vec3 Position;
+layout (location = 11) in int Type;
+layout (location = 0) in vec3 Position;
 layout (location = 2) in vec3 Velocity;
-layout (location = 3) in vec3 Color;
-layout (location = 4) in float Age;
+layout (location = 1) in vec3 Color;
+layout (location = 8) in float Age;
 
 out VS_OUT
 {
