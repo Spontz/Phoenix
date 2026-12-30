@@ -60,10 +60,12 @@ namespace Phoenix {
 	private:
 		static std::string formatMsg(const std::string_view src, const std::string_view Message);
 		static void rememberRecent(const std::string_view severity, const std::string_view message);
+		static void writeToFile(const std::string& entry);
 
 	private:
 		static LogLevel kLogLevel;
 		static std::ofstream kOutputStream;
+		static std::mutex kFileMutex;
 		static uint64_t kNextRecentSequence;
 		static std::mutex kRecentMutex;
 		static std::deque<RecentEntry> kRecentEntries;

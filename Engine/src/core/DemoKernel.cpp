@@ -598,8 +598,9 @@ namespace Phoenix {
 		if (m_status != DemoStatus::PLAY) {
 			m_status = DemoStatus::PLAY;
 
-			// reinit section queues
-			m_SectionLayer->ReInitSections();
+			// Only the sound has to be started again. Re-initializing the other sections would
+			// reset their state (particle trails, accumulation) on every resume
+			m_SectionLayer->ReInitSoundSections();
 		}
 	}
 

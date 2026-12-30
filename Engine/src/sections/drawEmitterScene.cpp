@@ -23,6 +23,7 @@ namespace Phoenix {
 
 		// Particle engine variables
 		float			m_lastTime = 0;
+		bool			m_needsRestart = true;
 		unsigned int	m_uiNumEmitters = 0;
 		float			m_fCurrentEmitter = 0;
 		float			m_fEmissionTime = 0;
@@ -178,6 +179,8 @@ namespace Phoenix {
 
 	void sDrawEmitterScene::init()
 	{
+		// Restart on the next frame that is played
+		m_needsRestart = true;
 	}
 
 	void sDrawEmitterScene::warmExec()
@@ -207,8 +210,14 @@ namespace Phoenix {
 		model = glm::scale(model, m_vScale);
 
 		// Render particles
-		float deltaTime = runTime - m_lastTime;
-		deltaTime = deltaTime * m_fParticleSpeed;
+		// Start again after a seek or a loop, and when the section is entered. On pause, entering
+		// or rewinding in small steps keeps the particles until the demo is played again
+		if (timeJumped(m_lastTime) || (m_needsRestart && (m_demo.m_status & DemoStatus::PLAY))) {
+			m_pPartSystem->Restart();
+			m_needsRestart = false;
+			m_lastTime = runTime;
+		}
+		float deltaTime = (runTime - m_lastTime) * m_fParticleSpeed;
 		m_lastTime = runTime;
 		if (deltaTime < 0) {
 			deltaTime = -deltaTime;	// In case we rewind the demo

@@ -50,6 +50,14 @@ namespace Phoenix {
 		shaderBlock.clear();
 	}
 
+	bool Section::timeJumped(float lastRunTime) const
+	{
+		// Time only goes back while playing after a seek or a loop. Paused, the rewind key moves it
+		// back in small steps, which are not jumps
+		const bool wentBack = (m_demo.m_status & DemoStatus::PLAY) && runTime < lastRunTime;
+		return wentBack || std::abs(runTime - lastRunTime) > 1.0f;
+	}
+
 	void Section::EvalBlendingStart()
 	{
 		if (hasBlend) {

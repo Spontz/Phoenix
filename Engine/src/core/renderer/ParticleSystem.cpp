@@ -27,6 +27,8 @@ namespace Phoenix {
 		m_isFirst = true;
 		m_time = 0;
 
+		m_textureRandID = 0;
+		m_VAO = 0;
 		m_queryPrimitives = 0;
 		m_numGenParticles = 0;
 
@@ -78,6 +80,7 @@ namespace Phoenix {
 			return false;
 
 		m_numEmitters = static_cast<unsigned int>(emitters.size());
+		m_emitters = emitters;
 		m_emissionTime = emissionTime; 
 		m_particleLifeTime = particleLifeTime;
 		
@@ -184,6 +187,18 @@ namespace Phoenix {
 
 		m_currVB = m_currTFB;
 		m_currTFB = (m_currTFB + 1) & 0x1;
+	}
+
+
+	void ParticleSystem::Restart()
+	{
+		for (const auto buffer : m_particleBuffer)
+			glNamedBufferSubData(buffer, 0, sizeof(Particle) * m_numEmitters, m_emitters.data());
+
+		m_currVB = 0;
+		m_currTFB = 1;
+		m_isFirst = true;	// The next update only reads the emitters
+		m_time = 0;
 	}
 
 

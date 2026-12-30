@@ -125,6 +125,10 @@ namespace Phoenix {
 		bool                        render_disableDepthMask;// Disable depth mask writing (enabled by default)
 
 	protected:
+		// True when the section time does not follow on from "lastRunTime", its value in the
+		// previous frame: the demo looped or was sought
+		bool timeJumped(float lastRunTime) const;
+
 		DemoKernel& m_demo;
 	};
 }

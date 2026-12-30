@@ -4,6 +4,7 @@
 #include "main.h"
 #include "core/renderer/ParticleSystemCore.h"
 #include "core/renderer/VertexLayout.h"
+#include <limits>
 #include <math.h>
 
 namespace Phoenix {
@@ -77,10 +78,11 @@ namespace Phoenix {
 		// Init particles data
 		Particle* particles = new Particle[m_amountParticles];
 		for (uint32_t i=0; i < m_amountParticles; i++) {
+			particles[i].Pos = glm::vec3(0, 0, 0);
 			particles[i].InitVel = glm::vec3(0, 0, 0);
 			particles[i].Vel = particles[i].InitVel;
 			particles[i].Col = glm::vec3(1,1,1);
-			particles[i].StartTime = i * (m_particleLifeTime / (float)m_amountParticles);
+			particles[i].StartTime = std::numeric_limits<float>::max();	// Not born until the first restart
 		}
 
 		// Gen the Query

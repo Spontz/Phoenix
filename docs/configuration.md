@@ -33,7 +33,7 @@ log_detail 2
 | `demo_start`, `demo_end` | Demo time range, in seconds |
 | `demo_bpm` | Tempo used by `beatPhase` |
 | `slave` | `1` enables the editor API at `ws://127.0.0.1:29100/ws` and loads every section |
-| `log_detail` | `0` nothing, `1` important messages, `2` more detail, `3` everything |
+| `log_detail` | `0` nothing, `1` important messages, `2` more detail, `3` everything. Each line is written to `demo_log.txt` at once, so the log is complete even if the demo crashes or hangs |
 
 ## graphics.spo
 

@@ -12,6 +12,7 @@ namespace Phoenix {
 	constexpr std::string_view kOutputFile("demo_log.txt");
 	constexpr size_t kMaxRecentEntries = 512;
 	std::ofstream Logger::kOutputStream;
+	std::mutex Logger::kFileMutex;
 	uint64_t Logger::kNextRecentSequence = 1;
 	std::mutex Logger::kRecentMutex;
 	std::deque<Logger::RecentEntry> Logger::kRecentEntries;
@@ -52,6 +53,14 @@ namespace Phoenix {
 
 		ss << src << " " << Message << std::endl;
 		return  ss.str();
+	}
+
+	// Flushes every entry, so the log is complete even if the process crashes, hangs or is killed
+	// (about 2 microseconds per line)
+	void Logger::writeToFile(const std::string& entry)
+	{
+		std::lock_guard lock(kFileMutex);
+		kOutputStream << entry << std::flush;
 	}
 
 	void Logger::openLogFile()

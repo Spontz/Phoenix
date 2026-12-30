@@ -145,10 +145,8 @@ namespace Phoenix {
 		Logger::info(LogLevel::med,	"Loading complete, {} sections have been loaded.", m_SectionManager->m_LoadedSections);
 	}
 
-	void SectionLayer::ReInitSections()
+	void SectionLayer::ReInitSoundSections()
 	{
-		Logger::ScopedIndent _;
-		Logger::info(LogLevel::low, "Analysing sections that must be re-inited...");
 		for (auto i = 0; i < m_SectionManager->m_execSoundSection.size(); i++) {
 			// The second value is the ID of the section
 			const auto sec_id = m_SectionManager->m_execSoundSection[i].second;
@@ -158,6 +156,13 @@ namespace Phoenix {
 				Logger::info(LogLevel::low, "Section {} [layer: {} id: {}] marked to be inited", sec_id, ds->layer, ds->identifier);
 			}
 		}
+	}
+
+	void SectionLayer::ReInitSections()
+	{
+		Logger::ScopedIndent _;
+		Logger::info(LogLevel::low, "Analysing sections that must be re-inited...");
+		ReInitSoundSections();
 
 		for (auto i = 0; i < m_SectionManager->m_execRenderSection.size(); i++) {
 			// The second value is the ID of the section
@@ -195,13 +200,15 @@ namespace Phoenix {
 
 				// If it's not a sound, it should be a"normal" section
 				default:
-					// Validate if time is correct
-					if (pSection->startTime <= DemoRunTime && pSection->endTime >= DemoRunTime) {
-						// If its enabled, loaded and is not the Loading section
-						if (pSection->enabled && pSection->loaded) {
-							// Load the section: first the layer and then the ID
-							m_SectionManager->m_execRenderSection.emplace_back(std::make_pair(pSection->layer, i));
-						}
+					// Validate if time is correct, the section is enabled and loaded
+					if (pSection->startTime <= DemoRunTime && pSection->endTime >= DemoRunTime &&
+						pSection->enabled && pSection->loaded) {
+						// Load the section: first the layer and then the ID
+						m_SectionManager->m_execRenderSection.emplace_back(std::make_pair(pSection->layer, i));
+					}
+					else {
+						// Init it again the next time it runs: the demo may get back here by seeking or looping
+						pSection->inited = FALSE;
 					}
 					break;
 			}

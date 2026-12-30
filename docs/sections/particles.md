@@ -25,6 +25,16 @@ The bundled billboard shaders use two uniforms that you set in the shader block:
 
 All particle sections need an `[expression:run]` block.
 
+## Emitter state
+
+The particles of `drawEmitterScene` and `drawEmitterSpline` exist only on the GPU and are simulated frame by frame, so they cannot be rebuilt for an arbitrary time:
+
+- They start empty when the demo enters the section, and after a jump in time: a loop, or a seek of more than one second or backwards while playing.
+- They only move while the demo is playing. Pausing freezes them and resuming continues from there.
+- While paused, a seek of more than one second also empties them.
+
+`drawEmitterSceneEx` has no such state: its particles depend only on `particleSystemTime`.
+
 ## drawParticles
 
 Creates a fixed number of particles. The expression runs once per particle at load time, to set its starting data.

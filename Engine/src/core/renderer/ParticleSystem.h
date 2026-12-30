@@ -34,6 +34,7 @@ namespace Phoenix {
 
 		bool Init(Section* sec, const std::vector<Particle> emitters, float emissionTime, float particleLifeTime, std::vector<std::string> shaderVarsUpdate, std::vector<std::string> shaderVarsBillboard);
 		void Render(float deltaTime, const glm::mat4& model, const glm::mat4& view, const glm::mat4& projection);
+		void Restart();	// Removes every particle and starts the simulation again from the emitters
 		void UpdateEmitters(float deltaTime);
 		void UpdateEmittersPosition(const std::vector<Particle> emitters);
 
@@ -62,6 +63,7 @@ namespace Phoenix {
 	private:
 
 		float					m_time;
+		std::vector<Particle>	m_emitters;					// Initial emitters, for restarting the simulation
 		unsigned int			m_textureRandID;			// TODO: This will be removed once is included in the textureManager
 
 		std::string				m_pathBillboard;

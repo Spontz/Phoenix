@@ -19,6 +19,7 @@ namespace Phoenix {
 		std::string debug();
 
 	private:
+		void restart();	// Restarts the particles at the current section time
 
 		// Spline vector
 		ChanVec			m_splineCurrentPos = {};
@@ -31,6 +32,8 @@ namespace Phoenix {
 		float			m_runTime = 0;
 		float			m_lastTime = 0;
 		float			m_deltaTime = 0;  // DeltaTime = runTime - lastTime;
+		float			m_sectionTime = 0;	// Section time of the last simulated frame, without the speed
+		bool			m_needsRestart = true;
 		bool			m_loopSpline = true;
 		float			m_fEmissionTime = 0;
 		float			m_fParticleLifeTime = 0;
@@ -164,10 +167,13 @@ namespace Phoenix {
 
 	void sDrawEmitterSpline::init()
 	{
-		// If the demo is paused, there is no need to reset the particles
-		if (m_demo.m_status & DemoStatus::PAUSE)
-			return;
+		// Restart on the next frame that is played
+		m_needsRestart = true;
+	}
 
+	void sDrawEmitterSpline::restart()
+	{
+		m_needsRestart = false;
 		m_runTime = runTime * m_fParticleSpeed;
 		m_lastTime = m_runTime;
 
@@ -205,10 +211,16 @@ namespace Phoenix {
 		model = glm::scale(model, m_vScale);
 
 		// Render particles
+		// Start again after a seek or a loop, and when the section is entered. On pause, entering
+		// or rewinding in small steps keeps the particles until the demo is played again
+		if (timeJumped(m_sectionTime) || (m_needsRestart && (m_demo.m_status & DemoStatus::PLAY)))
+			restart();
+
 		// Calc	 timings
 		m_runTime = runTime * m_fParticleSpeed; // Increase the current Run Time depending on the particle speed
 		m_deltaTime = (m_runTime - m_lastTime) / m_fParticleSpeed;
 		m_lastTime = m_runTime;
+		m_sectionTime = runTime;
 
 		// Update Emitter data
 		m_splinePos = fmod(this->m_runTime / spline[0]->getDuration(), 1.0f) * 100.0f;

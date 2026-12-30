@@ -60,7 +60,7 @@ fClearDepthBuffer 1
 
 ## efxAccum
 
-Mixes each frame with the previous ones, leaving trails. The accumulation restarts when time goes back. Bundled shader: `/resources/shaders/sections/efxAccum.glsl`.
+Mixes each frame with the previous ones, leaving trails. The accumulation restarts when the demo enters the section and when time goes back. Pausing keeps the trails; if the accumulation restarts while paused, only the current frame is shown. Bundled shader: `/resources/shaders/sections/efxAccum.glsl`.
 
 | Parameter | Meaning |
 |---|---|

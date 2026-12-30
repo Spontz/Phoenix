@@ -56,7 +56,7 @@ Runs a compute shader that writes into a runtime 3D texture. The shader declares
 | Parameter | Meaning |
 |---|---|
 | `fVolumeIndex` | Runtime 3D texture to write |
-| `fEveryFrame` | `1` runs every frame, `0` only when the section starts |
+| `fEveryFrame` | `1` runs every frame, `0` only when the demo [enters the section](../scripting.md#section-state) |
 
 One `[shader]` block with a `#type compute` shader. The number of work groups is computed from the texture size and the shader's local size. There is no expression block.
 

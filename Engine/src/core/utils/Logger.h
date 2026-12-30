@@ -14,7 +14,7 @@ namespace Phoenix {
 		// Output to file
 		const auto s = formatMsg("Info", vformat(msg, std::make_format_args(args...)));
 		rememberRecent("info", s);
-		kOutputStream << s;
+		writeToFile(s);
 
 		// Output to Visual Studio
 #if defined(_DEBUG) && defined(WIN32)
@@ -53,7 +53,7 @@ namespace Phoenix {
 		rememberRecent("error", s);
 
 		// Output to file
-		kOutputStream << s;
+		writeToFile(s);
 
 		// Output to screen log
 		DEMO->ImGuiAddLogMessage(s);

@@ -16,6 +16,8 @@ The position variables only apply when `fFullscreen` is `0`. With `fFitToContent
 
 These sections send `model`, `view`, `projection` and `screenTexture` (the image, video frame or FBO) to the shader.
 
+The quad sections (these three, `drawQuad` and `drawFbo`) neither test nor write depth, also when placed in the 3D scene. Only the `layer` decides what is on top: a placed quad is never hidden by a model on a lower layer, and depth based effects treat it as background.
+
 ## drawImage
 
 Draws an image. The bundled shader is `/resources/shaders/sections/drawImage/drawImage.glsl`.

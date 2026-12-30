@@ -20,6 +20,7 @@ namespace Phoenix {
 
 	private:
 		float		m_lastTime = 0;
+		bool		m_restart = false;			// The next frame starts the trails again
 		bool		m_firstIteration = true;
 		uint32_t	m_uiFboNum = 0;				// Fbo to use (must have 2 color attachments!)
 		float		m_fSourceInfluence = 0.1f;	// Source influence (0 to 1)
@@ -106,7 +107,7 @@ namespace Phoenix {
 
 	void sEfxAccum::init()
 	{
-		m_demo.m_efxAccumFbo.clearFbosColor();
+		m_restart = true;
 	}
 
 	void sEfxAccum::warmExec()
@@ -116,8 +117,11 @@ namespace Phoenix {
 
 	void sEfxAccum::exec()
 	{
-		// Check if ne need to clear buffers first
-		if (m_lastTime >= runTime)
+		// The trails are stale after entering the section, seeking or going back in time. Equal
+		// times mean the demo is paused: they are kept
+		const bool restart = m_restart || runTime < m_lastTime;
+		m_restart = false;
+		if (restart)
 			m_demo.m_efxAccumFbo.clearFbosColor();
 
 		// Start set render states and evaluating blending
@@ -126,8 +130,11 @@ namespace Phoenix {
 
 
 		// Calculate deltaTime
-		float deltaTime = runTime - m_lastTime;
+		float deltaTime = restart ? std::max(0.0f, runTime - m_lastTime) : runTime - m_lastTime;
 		m_lastTime = runTime;
+
+		// Paused there are no previous frames to build the trails from: show the current one
+		const bool showSource = restart && !(m_demo.m_status & DemoStatus::PLAY);
 
 		// Evaluate the expression
 		m_pExprAccum->executeFormula();
@@ -139,8 +146,8 @@ namespace Phoenix {
 
 				float fps = 1.0f / 60.0f;
 				m_spShader->use();
-				m_spShader->setValue("sourceInfluence", m_fSourceInfluence * (deltaTime / fps));
-				m_spShader->setValue("accumInfluence", 1 - (m_fAccumInfluence * (deltaTime / fps)));
+				m_spShader->setValue("sourceInfluence", showSource ? 1.0f : m_fSourceInfluence * (deltaTime / fps));
+				m_spShader->setValue("accumInfluence", showSource ? 0.0f : 1 - (m_fAccumInfluence * (deltaTime / fps)));
 				m_pVars->setValues();
 				m_spShader->setValue("sourceImage", 0);	// The source image will be in the texture unit 0
 				m_spShader->setValue("accumImage", 1);	// The accumulated image will be in the texture unit 1

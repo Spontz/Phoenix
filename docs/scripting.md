@@ -65,6 +65,10 @@ Rules:
 
 In standalone mode only the sections that overlap the demo time range are loaded.
 
+### Section state
+
+A section is initialized again every time the demo enters its time range: playing, seeking or looping. Sections that keep a state between frames ([compute3D](sections/volumes.md#compute3d) with `fEveryFrame 0`, [efxAccum](sections/effects.md#efxaccum) and the [emitters](sections/particles.md#emitter-state)) start from zero. Pausing and resuming keeps the state.
+
 ### Blending
 
 `blend` takes two OpenGL factors, for example `blend SRC_ALPHA ONE_MINUS_SRC_ALPHA` (alpha blending) or `blend SRC_ALPHA ONE` (additive). Valid factors:
