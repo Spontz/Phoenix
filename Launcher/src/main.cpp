@@ -73,7 +73,6 @@ int main(int argc, char* argv[])
 	demo.Close();
 	Phoenix::DemoKernel::release();
 	Phoenix::EditorApiServer::release();
-	Phoenix::NetDriver::release();
 
 	Phoenix::Logger::closeLogFile();
 

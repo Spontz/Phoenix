@@ -56,7 +56,6 @@ namespace Phoenix {
 		bool					durationFixedToSection;	// Is duration fixed to section, or it is hardcoded?
 
 		void	setDuration(float Duration, float SectionDuration);
-		void	updateDuration(float SectionDuration);
 		float	getDuration() { return m_duration; };
 
 		static void Hermite(float t, float* h1, float* h2, float* h3, float* h4);

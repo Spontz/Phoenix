@@ -183,23 +183,6 @@ namespace Phoenix {
 		return SectionTypes;
 	}
 
-	void SectionManager::toggleSections(std::vector<std::string> const& ids)
-	{
-		for (auto const& id : ids) {
-			const auto pSection = getSection(id);
-			if (pSection) {
-				pSection->enabled = !pSection->enabled;
-				// In case we are dealing with a sound section and we are enabing it, we must force an init, so it will be re-positioned to the correct time
-				if (pSection->enabled && pSection->type == SectionType::Sound)
-					pSection->inited = false;
-				//Logger::sendEditor("Section toggled: %s", ids[i].c_str());
-			}
-			else {
-				Logger::error("Section NOT toggled: {}", id);
-			}
-		}
-	}
-
 	bool SectionManager::deleteSections(std::vector<std::string> const& ids)
 	{
 		bool failed = false;
@@ -215,7 +198,6 @@ namespace Phoenix {
 					removeQueuedSectionIndex(m_loadSection, i);
 					removeQueuedSectionIndex(m_execRenderSection, i);
 					removeQueuedSectionIndex(m_execSoundSection, i);
-					//Logger::sendEditor("Section %d [layer: %d id: %s type: %s] deleted", i, ds->layer, ds->identifier.c_str(), ds->type_str.c_str());
 				}
 				else {
 					failed = true;
@@ -254,91 +236,6 @@ namespace Phoenix {
 			}
 
 		return failed;
-	}
-
-	// Delete the old section and create a new one with the new parameters
-	void SectionManager::updateSection(std::string_view identifier, std::string_view sScript)
-	{
-		deleteSections({ identifier.data() });
-		DEMO->loadScriptFromNetwork(sScript);
-	}
-
-
-
-	void SectionManager::setSectionsStartTime(std::vector<std::string> const& ids, float startTime)
-	{
-		Section* ds;
-		int32_t id_size = (int32_t)ids.size();
-		
-		Logger::ScopedIndent _;
-
-		for (int32_t i = 0; i < id_size; i++) {
-			ds = getSection(ids[i]);
-			if (ds) {
-				ds->startTime = startTime;
-				ds->duration = ds->endTime - ds->startTime;
-				// In case we are dealing with a sound section and we are enabing it, we must force an init, so it will be re-positioned to the correct time
-				if (ds->enabled && ds->type == SectionType::Sound)
-					ds->inited = false;
-				// Reload the splines. This way they are recalculated
-				for (size_t k = 0; k < ds->spline.size(); k++) {
-					ds->spline[k]->updateDuration(ds->duration);
-					if (!ds->spline[k]->load()) {
-						Logger::error("Message from Editor: setSectionsStartTime error");
-						Logger::error("Section {} [id: {}, DataSource: {}] not loaded properly!", ids[i], ds->identifier, ds->DataSource);
-					}
-				}
-				//Logger::sendEditor("Section [%s] changed StartTime: %.3f", ds->identifier.c_str(), ds->startTime);
-			}
-			else {
-				Logger::error("Section NOT modified (StartTime): {}", ids[i]);
-			}
-		}
-	}
-
-	void SectionManager::setSectionsEndTime(std::vector<std::string> const& ids, float endTime)
-	{
-		Section* ds;
-		int32_t id_size = (int32_t)ids.size();
-
-		Logger::ScopedIndent _;
-
-		for (int32_t i = 0; i < id_size; i++) {
-			ds = getSection(ids[i]);
-			if (ds) {
-				ds->endTime = endTime;
-				ds->duration = ds->endTime - ds->startTime;
-				// In case we are dealing with a sound section and we are enabing it, we must force an init, so it will be re-positioned to the correct time
-				if (ds->enabled && ds->type == SectionType::Sound)
-					ds->inited = false;
-				// Reload the splines. This way they are recalculated
-				for (size_t k = 0; k < ds->spline.size(); k++) {
-					ds->spline[k]->updateDuration(ds->duration);
-					if (!ds->spline[k]->load()) {
-						Logger::error("Message from Editor: setSectionsEndTime error");
-						Logger::error("Section {} [id: {}, DataSource: {}] not loaded properly!", ids[i], ds->identifier, ds->DataSource);
-					}
-				}
-				//Logger::sendEditor("Section [%s] changed EndTime: %.3f", ds->identifier.c_str(), ds->endTime);
-			}
-			else {
-				Logger::error("Section NOT modified (EndTime): {}", ids[i]);
-			}
-		}
-	}
-
-	void SectionManager::setSectionLayer(std::string_view identifier, int32_t new_layer)
-	{
-		Section* ds;
-
-		ds = getSection(identifier);
-		if (ds) {
-			//Logger::sendEditor("Section [%s] changed Layer from %d to %d", ds->identifier.c_str(), ds->layer, new_layer);
-			ds->layer = new_layer;
-		}
-		else {
-			Logger::error("Section NOT modified (setSectionLayer): {}", identifier);
-		}
 	}
 
 	void SectionManager::clear()

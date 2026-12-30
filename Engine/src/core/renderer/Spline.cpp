@@ -26,12 +26,6 @@ namespace Phoenix {
 			m_duration = Duration;
 	}
 
-	void Spline::updateDuration(float SectionDuration)
-	{
-		if (durationFixedToSection)
-			m_duration = SectionDuration;
-	}
-
 	Spline::~Spline()
 	{
 		for (auto const& pKeyFrame : key)

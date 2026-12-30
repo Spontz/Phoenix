@@ -3,7 +3,6 @@
 
 #include "main.h"
 #include "core/scripting/SpoReader.h"
-#include "core/drivers/NetDriver.h"
 #include "core/drivers/EditorApiServer.h"
 #include "core/resource/Resource.h"
 #include "core/streaming/FramebufferStreamer.h"
@@ -274,11 +273,6 @@ namespace Phoenix {
 		return ss.str();
 	}
 
-	std::string DemoKernel::getLibDyadVersion()
-	{
-		return NetDriver::getInstance().getVersion();
-	}
-
 	// constructors/destructors
 
 	DemoKernel::DemoKernel()
@@ -419,7 +413,6 @@ namespace Phoenix {
 		Logger::info(LogLevel::med, "OpenGL driver vendor: {}", m_Window->getGLVendor());
 		Logger::info(LogLevel::med, "OpenGL driver renderer: {}", m_Window->getGLRenderer());
 		Logger::info(LogLevel::med, "GLFW library version: {}", m_Window->getGLFWVersion());
-		Logger::info(LogLevel::med, "Network Dyad.c library version: {}", getLibDyadVersion());
 		Logger::info(LogLevel::med, "Assimp library version: {}", getLibAssimpVersion());
 		Logger::info(LogLevel::med, "MiniAudio library version: {}", m_soundManager.getVersion());
 
@@ -474,8 +467,6 @@ namespace Phoenix {
 	{
 		if (m_slaveMode) {
 			Logger::info(LogLevel::high, "Running in network slave mode");
-			NetDriver::getInstance().init();
-			NetDriver::getInstance().update();
 			EditorApiServer::getInstance().init();
 			EditorApiServer::getInstance().update();
 		}
@@ -495,10 +486,6 @@ namespace Phoenix {
 #ifdef PROFILE_PHOENIX
 			PX_PROFILE_SCOPE("RunLoop");
 #endif
-
-			// Evaluate if we have section events to process (create new sections, etc...), only if we are in slave mode
-			if (m_slaveMode)
-				m_sectionEventManager.executeEvents();
 
 			// Evaluate the time of the demo
 			if (m_status & DemoStatus::PLAY) {
@@ -585,11 +572,9 @@ namespace Phoenix {
 			// Process Input keys to control Internal Camera
 			OnProcessInput(m_realFrameTime);
 
-			// Update network driver
-			if (m_slaveMode) {
-				NetDriver::getInstance().update();
+			// Apply the requests received by the editor API
+			if (m_slaveMode)
 				EditorApiServer::getInstance().update();
-			}
 		}
 	}
 
@@ -664,16 +649,6 @@ namespace Phoenix {
 		DestroyStreamingFramebuffer();
 	}
 
-	void DemoKernel::setStartTime(float theTime)
-	{
-		// Correct the time if it has an invalud value
-		if (theTime < 0) theTime = 0;
-		else if (theTime > m_demoEndTime) theTime = m_demoEndTime;
-
-		// Set the new time
-		m_demoStartTime = theTime;
-	}
-
 	void DemoKernel::setCurrentTime(float theTime)
 	{
 		// Correct the time if it has an invalid value
@@ -682,16 +657,6 @@ namespace Phoenix {
 		// Set the new time
 		m_demoRunTime = theTime;
 		m_specialEvent |= DemoSpecialEvent::SEEKTIME;
-	}
-
-	void DemoKernel::setEndTime(float theTime)
-	{
-		// Correct the time if it has an invalud value
-		if (theTime < 0) theTime = 0;
-		else if (theTime < m_demoStartTime) theTime = m_demoStartTime;
-
-		// Set the new time
-		m_demoEndTime = theTime;
 	}
 
 	void DemoKernel::Close()
@@ -704,7 +669,6 @@ namespace Phoenix {
 			m_framebufferStreamer->shutdown();
 			m_framebufferStreamer.reset();
 		}
-		m_sectionEventManager.clear();	// Clear all section events
 		m_sectionManager.clear();		// Delete all sections
 		m_textureManager.clear();		// Delete all textures
 		m_videoManager.clear();			// Delete all videos
@@ -863,12 +827,6 @@ namespace Phoenix {
 	{
 		if (m_ImGuiLayer)
 			m_ImGuiLayer->addErrorLog(message);
-	}
-
-	void DemoKernel::ImGuiAddEventLogMessage(std::string_view message)
-	{
-		if (m_ImGuiLayer)
-			m_ImGuiLayer->addEventLog(message);
 	}
 
 	void DemoKernel::initTimer()

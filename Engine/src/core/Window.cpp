@@ -503,7 +503,7 @@ namespace Phoenix
 		case Mouse::BUTTON_RIGHT:
 			m_MouseStatus.RightClick = true;
 			glm::vec2 MousePos = CalcMousePos(glm::vec2(m_MouseStatus.PosX, m_MouseStatus.PosY));
-			Logger::sendEditor("Mouse position [{:.4f}, {:.4f}]", MousePos.x, MousePos.y);
+			Logger::info(LogLevel::high, "Mouse position [{:.4f}, {:.4f}]", MousePos.x, MousePos.y);
 			break;
 		case Mouse::BUTTON_LEFT:
 			m_MouseStatus.LeftClick = true;
@@ -552,11 +552,6 @@ namespace Phoenix
 				m_MouseStatus.LastPosY = y;
 
 				m_demo->m_cameraManager.processMouseMovementInternalCamera(xoffset, yoffset);
-			}
-			// Capture mouse position with Right click
-			if (m_MouseStatus.RightClick) {
-				//glm::vec2 MousePos = CalcMousePos(glm::vec2(m_MouseStatus.PosX, m_MouseStatus.PosY));
-				//Logger::sendEditor("Mouse position [{:.4f}, {:.4f}]", MousePos.x, MousePos.y);
 			}
 		}
 		return true;

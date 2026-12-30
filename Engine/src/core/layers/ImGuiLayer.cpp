@@ -21,7 +21,6 @@ namespace Phoenix {
 		"8         : Show Config\n" \
 		"9         : Show this help :)\n" \
 		"0         : Show engine and libraries versions\n" \
-		"F5        : Show Debug screen for networking analysis and simulation\n" \
 		"F6        : Show Debug Memory managers\n" \
 		"F8        : Show Menu bar\n" \
 		"BACKSPACE : Show error Log\n" \
@@ -67,7 +66,6 @@ namespace Phoenix {
 		show_version(false),
 		show_config(false),
 		show_help(false),
-		show_debugNet(false),
 		show_debugMemory(false),
 		
 		m_expandAllRenderSections(true),
@@ -89,7 +87,6 @@ namespace Phoenix {
 		m_info.rendererOpenGL = m_demo.m_Window->getGLRenderer();
 		m_info.versionGLFW = m_demo.m_Window->getGLFWVersion();
 		m_info.versionMiniAudio = m_demo.m_soundManager.getVersion();
-		m_info.versionDyad = m_demo.getLibDyadVersion();
 		m_info.versionASSIMP = m_demo.getLibAssimpVersion();
 		m_info.versionImGUI = IMGUI_VERSION;
 
@@ -224,8 +221,6 @@ namespace Phoenix {
 			drawConfig();
 		if (show_help)
 			drawHelp();
-		if (show_debugNet)
-			drawDebugNet();
 		if (show_debugMemory)
 			drawDebugMemory();
 	}
@@ -342,8 +337,7 @@ namespace Phoenix {
 			}
 			
 			if (ImGui::BeginMenu("Debug")) {
-				ImGui::MenuItem("Debug Network", "F5", &show_debugNet);
-				ImGui::MenuItem("Debug Nemory", "F6", &show_debugMemory);
+				ImGui::MenuItem("Debug Memory", "F6", &show_debugMemory);
 				ImGui::EndMenu();
 			}
 
@@ -409,7 +403,6 @@ namespace Phoenix {
 				ImGui::Text("OpenGL driver renderer: %s", m_info.rendererOpenGL.c_str());
 				ImGui::Text("GLFW library version: %s", m_info.versionGLFW.c_str());
 				ImGui::Text("MiniAudio library version: %s", m_info.versionMiniAudio.c_str());
-				ImGui::Text("Network Dyad.c library version: %s", m_info.versionDyad.c_str());
 				ImGui::Text("Assimp library version: %s", m_info.versionASSIMP.c_str());
 				ImGui::Text("ImGUI library version: %s", m_info.versionImGUI.c_str());
 			}
@@ -772,27 +765,6 @@ namespace Phoenix {
 			ImGui::Text("  Yaw: %.1f, Pitch: %.1f, Roll: %.1f, Fov: %.1f", pCamera->getYaw(), pCamera->getPitch(), pCamera->getRoll(), pCamera->getFov());
 			ImGui::Text("  Frustum Near: %.1f, Far: %.1f", pCamera->getFrustumNear(), pCamera->getFrustumFar());
 		}
-	}
-
-	void ImGuiLayer::drawDebugNet()
-	{
-		ImVec2 pos = ImVec2(0, m_vp.y * 2.0f + 2.0f * (static_cast<float>(m_vp.height) / 3.0f));
-		ImVec2 size = ImVec2(static_cast<float>(m_vp.width + (m_vp.x * 2)), static_cast<float>(m_vp.height / 2.0f));
-
-		ImGui::SetNextWindowPos(pos, ImGuiCond_FirstUseEver);
-		ImGui::SetNextWindowSize(size, ImGuiCond_FirstUseEver);
-
-		if (ImGui::Begin("Network debugging", &show_debugNet, ImGuiWindowFlags_AlwaysHorizontalScrollbar)) {
-			if (ImGui::Button("load message")) {
-				m_debugMsgFromEditor = Utils::readASCIIFile(m_demo.m_dataFolder + "debug/message.txt");
-			}
-			ImGui::SameLine();
-			if (ImGui::Button("Simulate receive message")) {
-				NetDriver::getInstance().processMessage(m_debugMsgFromEditor.c_str());
-			}
-			ImGui::InputTextMultiline(" ", &m_debugMsgFromEditor, ImVec2(size.x - 100, size.y - 100));
-		}
-		ImGui::End();
 	}
 
 	void ImGuiLayer::drawDebugMemory()
@@ -1168,25 +1140,6 @@ namespace Phoenix {
 					ImGui::EndTabItem();
 				}
 
-				// Message Queues Manager
-				if (ImGui::BeginTabItem("Editor Event Queues")) {
-
-					ImGui::Text("Events in addition queue: %d", m_demo.m_sectionEventManager.getNumEventsAdditionQueue());
-					ImGui::Text("Events in execution queue: %d", m_demo.m_sectionEventManager.getNumEventsExecutionQueue());
-
-					if (ImGui::Button("Clear Log")) {
-						clearEventLog();
-					}
-					ImGui::Text("Processed events (log is automatically cleared):");
-
-					ImVec2 windowSize = ImGui::GetWindowSize();
-					windowSize.x -= 30;
-					windowSize.y -= 135;
-					ImGui::InputTextMultiline(" ", &m_eventLog, windowSize, ImGuiInputTextFlags_ReadOnly);
-
-					ImGui::EndTabItem();
-				}
-
 				ImGui::EndTabBar();
 			}
 		}
@@ -1236,9 +1189,6 @@ namespace Phoenix {
 				break;
 			case Key::SHOWHELP:
 				show_help = !show_help;
-				break;
-			case Key::SHOWDEBUGNET:
-				show_debugNet = !show_debugNet;
 				break;
 			case Key::SHOWDEBUGMEMORY:
 				show_debugMemory = !show_debugMemory;
@@ -1349,19 +1299,6 @@ namespace Phoenix {
 	void ImGuiLayer::clearErrorLog()
 	{
 		m_errorLog.clear();
-	}
-
-	void ImGuiLayer::addEventLog(std::string_view message)
-	{
-		// Prevent infinite log
-		if (m_eventLog.size() > 1000)
-			m_eventLog.clear();
-		m_eventLog.append(message);
-	}
-
-	void ImGuiLayer::clearEventLog()
-	{
-		m_eventLog.clear();
 	}
 		
 }

@@ -46,9 +46,6 @@ namespace Phoenix {
 		static void info(LogLevel level, const std::string_view msg, const _Types&... args);
 
 		template <class... _Types>
-		static void sendEditor(const std::string_view msg, const _Types&... args);
-
-		template <class... _Types>
 		static void error(const std::string_view msg, const _Types&... args);
 
 	public:

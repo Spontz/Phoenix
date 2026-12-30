@@ -24,7 +24,6 @@ namespace Phoenix {
 			std::string rendererOpenGL;
 			std::string versionGLFW;
 			std::string versionMiniAudio;
-			std::string versionDyad;
 			std::string versionASSIMP;
 			std::string versionImGUI;
 		};
@@ -80,8 +79,6 @@ namespace Phoenix {
 		void changeFontSize();
 		void addErrorLog(std::string_view message);
 		void clearErrorLog();
-		void addEventLog(std::string_view message);
-		void clearEventLog();
 		void SetDarkThemeColors();
 
 	public:
@@ -97,7 +94,6 @@ namespace Phoenix {
 		bool	show_version;
 		bool	show_config;
 		bool	show_help;
-		bool	show_debugNet;
 		bool	show_debugMemory;
 
 	private:
@@ -114,7 +110,6 @@ namespace Phoenix {
 		void drawConfig();
 		void drawHelp();
 		void drawCameraInfo(Camera* pCamera);
-		void drawDebugNet();
 		void drawDebugMemory();
 
 		bool OnKeyPressed(KeyPressedEvent& e);
@@ -132,9 +127,6 @@ namespace Phoenix {
 		ImGuiTextBuffer		m_helpText;
 
 		std::string			m_errorLog;
-		std::string			m_eventLog;
-
-		std::string			m_debugMsgFromEditor;
 
 		Viewport	m_vp;
 

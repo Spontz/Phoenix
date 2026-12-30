@@ -9,14 +9,11 @@ namespace Phoenix { class DemoKernel; }
 #include "core/LayerStack.h"
 #include "core/events/Event.h"
 #include "core/events/DemoKernelEvent.h"
-#include "core/events/SectionEventManager.h"
 
 #include "core/input/Input.h"
 
 #include "core/layers/SectionLayer.h"
 #include "core/layers/ImGuiLayer.h"
-
-#include "drivers/NetDriver.h"
 
 #include "core/renderer/Spline.h"
 #include "core/Section.h"
@@ -93,7 +90,6 @@ namespace Phoenix {
 		static void release();
 		static std::string getEngineVersion();
 		static std::string getLibAssimpVersion();
-		static std::string getLibDyadVersion();
 
 	private:
 		bool OnKeyPressed(KeyPressedEvent& e);
@@ -129,7 +125,6 @@ namespace Phoenix {
 		// ImGUI management
 		bool ImGuiWantCaptureMouse();
 		void ImGuiAddLogMessage(std::string_view message);
-		void ImGuiAddEventLogMessage(std::string_view message);
 
 		// Demo control
 		void playDemo();
@@ -139,9 +134,7 @@ namespace Phoenix {
 		void fastforwardDemo();
 		void setStreamingEnabled(bool enabled);
 
-		void setStartTime(float theTime);
 		void setCurrentTime(float theTime);
-		void setEndTime(float theTime);
 
 	private:
 	
@@ -192,7 +185,6 @@ namespace Phoenix {
 
 		// Managers
 		SectionManager		m_sectionManager;
-		SectionEventManager m_sectionEventManager;
 		TextureManager		m_textureManager;
 		VideoManager		m_videoManager;
 		FboManager			m_fboManager;		// FBO Manager (FBO's free to be used by the demo maker)

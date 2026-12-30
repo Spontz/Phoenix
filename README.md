@@ -27,7 +27,6 @@ Phoenix currently uses the following libraries and frameworks:
 * exprtk: runtime math expression parsing/evaluation used by section scripting. https://github.com/ArashPartow/exprtk
 * uWebSockets: HTTP/WebSocket server for the editor API bridge (Cacablu <-> Phoenix). https://github.com/uNetworking/uWebSockets
 * LibDataChannel: WebRTC transport stack used by framebuffer streaming. https://github.com/paullouisageneau/libdatachannel
-* dyad.c: lightweight legacy networking module still present in the codebase. https://github.com/rxi/dyad
 
 ## Instructions (Windows)
 

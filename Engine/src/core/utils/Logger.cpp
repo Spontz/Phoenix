@@ -3,7 +3,6 @@
 
 #include "main.h"
 #include "core/utils/LoggerDeclarations.h"
-#include "core/drivers/NetDriver.h"
 
 #include <iomanip>
 

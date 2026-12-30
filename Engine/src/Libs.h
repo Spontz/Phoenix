@@ -7,7 +7,7 @@
 #define GLM_FORCE_RADIANS
 #define GLM_ENABLE_EXPERIMENTAL
 
-#include "core/drivers/net/dyad.h"
+#include <winsock2.h>	// Must go before windows.h, which would otherwise include the old winsock
 #include <windows.h>
 #include <glad/glad.h>
 #include <imgui_impl_opengl3.h>

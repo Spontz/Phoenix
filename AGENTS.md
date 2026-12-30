@@ -19,7 +19,7 @@ Phoenix is a Windows-only C++ demo engine (OpenGL 4.6, MSVC `/std:c++latest`, CM
 - A section's `load()` runs once; `init()` runs every time the demo enters its time range (play, seek, loop). Put one-time setup in `load()`.
 - Vertex attribute locations are fixed for all meshes, primitives and particles (`Engine/src/core/renderer/VertexLayout.h`) and shared with the Shader Editor; keep shaders aligned with them.
 - User documentation is in `docs/` (section reference, scripting, configuration, shaders) and known faults in `docs/TODO.md`. Update them when a section or shader input changes.
-- `slave 1` in `Launcher/data/config/control.spo` starts the editor API at `ws://127.0.0.1:29100/ws`. `tools/graphics-api-smoke.ps1` and `tools/runtime-loop-api-smoke.ps1` require a running slave instance.
+- `slave 1` in `Launcher/data/config/control.spo` starts the editor API at `ws://127.0.0.1:29100/ws`, used by Cacablu; it is the only editor interface. `tools/graphics-api-smoke.ps1` and `tools/runtime-loop-api-smoke.ps1` require a running slave instance.
 
 ## Gotchas
 
