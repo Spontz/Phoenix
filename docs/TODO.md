@@ -25,6 +25,7 @@ To test a fix, use `Launcher_WD/data_templates_test` (its README lists what runs
 | 21 | Low | The shininess of OBJ files is ignored | Seen |
 | 23 | Low | `graphics-api-smoke.ps1` stops before testing anything | Seen |
 | 24 | Medium | Some post-processing shaders zoom in when the FBO they draw into is smaller than the one they read | Seen |
+| 25 | Low | The error log window does not show the errors found while loading | Seen |
 
 ---
 
@@ -143,6 +144,14 @@ To test a fix, use `Launcher_WD/data_templates_test` (its README lists what runs
 **Cause.** They read with `texelFetch` using pixel coordinates of the output as if they were pixels of the input. The same pattern is in `post_ssao`, `post_fog`, `post_depth_contours` and `post_depth_of_field`. In the Shader Editor both sizes always match.
 
 **Proposed fix.** Compute the input pixel from `uv * textureSize(iChannelN, 0)`, or sample with `texture`.
+
+### 25. Load errors are missing from the error log window
+
+**Where it was seen.** Taking screenshots of the panels: a section with a broken shader and one with a missing model were reported in `demo_log.txt`, but the window (Backspace) stayed empty. Sent by Cacablu while the demo runs, the same sections do appear.
+
+**Cause.** `initDemo` in [DemoKernel.cpp](../Engine/src/core/DemoKernel.cpp) loads the sections before it creates `ImGuiLayer`, and the messages logged before are not passed to the window.
+
+**Proposed fix.** Keep the errors logged before the layer exists and add them to it when it is created.
 
 ## Shader Editor (`C:\CODE\ShaderEditor-AI`)
 

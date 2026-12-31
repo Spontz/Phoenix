@@ -314,7 +314,7 @@ The arrows go through the color images and the depth buffer:
 | `F4` | Restart |
 | `F8` | Show or hide the menu |
 | `9` | Help with all the keys |
-| `Backspace` | Error log. Look here first when something does not appear |
+| `Backspace` | Error log of the running demo. Errors found while loading are only in `demo_log.txt` |
 
 ## Next steps
 
