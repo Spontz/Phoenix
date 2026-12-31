@@ -20,6 +20,7 @@ Phoenix is a Windows-only C++ demo engine (OpenGL 4.6, MSVC `/std:c++latest`, CM
 - Vertex attribute locations are fixed for all meshes, primitives and particles (`Engine/src/core/renderer/VertexLayout.h`) and shared with the Shader Editor; keep shaders aligned with them.
 - User documentation is in `docs/` (section reference, scripting, configuration, shaders) and known faults in `docs/TODO.md`. Update them when a section or shader input changes.
 - `slave 1` in `Launcher/data/config/control.spo` starts the editor API at `ws://127.0.0.1:29100/ws`, used by Cacablu; it is the only editor interface. `tools/graphics-api-smoke.ps1` and `tools/runtime-loop-api-smoke.ps1` require a running slave instance.
+- Video recording (`Engine/src/core/recording`, `docs/recording.md`) is driven by Cacablu's `recording.*` messages; its contract lives in Cacablu `specs/034-engine-recording-panel/contracts/`. While recording, `DemoRecorder` runs the loop with a fixed time step: new project-changing HTTP endpoints must call `rejectWhileRecording`, and sections whose picture depends on earlier frames belong in `isStateful` (pre-roll).
 
 ## Gotchas
 

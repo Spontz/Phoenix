@@ -44,10 +44,21 @@ namespace Phoenix {
 
 		void stopAllSounds();
 
+		// Offline rendering, for video recording: the device is stopped and the caller mixes the
+		// sounds at its own pace, so the audio does not depend on the speed of the machine
+		void beginOfflineRender();
+		void renderOffline(float* output, uint32_t frameCount);	// Stereo, "frameCount" samples per channel
+		void endOfflineRender();
+		uint32_t getSampleRate() const { return m_sampleRate; }
+		uint32_t getChannels() const { return m_channels; }
+
 		void enumerateDevices();
 
 	private:
 		static void dataCallback (ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount);
+		// Mixes the playing sounds: "output" with their volume, "analysis" without it
+		void mixSounds(float* output, float* analysis, uint32_t frameCount);
+		void appendAnalysisSamples(const float* samples, uint32_t frameCount);
 		void destroyDevice();
 		void resetBeatDetection();
 	

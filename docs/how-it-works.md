@@ -322,3 +322,4 @@ The arrows go through the color images and the depth buffer:
 - [Configuration](configuration.md): window size, FBOs and demo length.
 - [Section reference](README.md#section-reference): every section with an example.
 - [Bundled shaders](shaders.md): effects and materials ready to use.
+- [Recording](recording.md): turn the demo into a video file.

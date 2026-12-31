@@ -277,6 +277,60 @@ namespace Phoenix {
 		ma_context_uninit(&context);
 	}
 
+	void SoundManager::mixSounds(float* output, float* analysis, uint32_t frameCount)
+	{
+		std::vector<SP_Sound> soundsSnapshot;
+		{
+			std::lock_guard lock(m_soundListMutex);
+			soundsSnapshot = sound;
+		}
+
+		for (auto const& mySound : soundsSnapshot) {
+			if (!mySound->isPlaying())
+				continue;
+
+			const ma_uint32 framesRead = mySound->mixFrames(output, analysis, frameCount, m_channels);
+			if (framesRead < frameCount)
+				mySound->stopSound();
+		}
+	}
+
+	// Rotates the sample buffer of the FFT analysis, keeping the newest samples
+	// https://github.com/Gargaj/Bonzomatic/blob/master/src/platform_common/FFT.cpp
+	void SoundManager::appendAnalysisSamples(const float* samples, uint32_t frameCount)
+	{
+		float* p_sample = m_pSampleBuf;
+		for (uint32_t i = frameCount; i < (FFT_SIZE * 2); i++) {
+			*(p_sample++) = m_pSampleBuf[i];
+		}
+		for (uint32_t i = 0; i < frameCount; i++) {
+			*(p_sample++) = (samples[i * 2] + samples[i * 2 + 1]) / 2.0f * m_fAmplification;
+		}
+	}
+
+	void SoundManager::beginOfflineRender()
+	{
+		stopAllSounds();	// Also resets the beat detection
+		stopDevice();		// Waits for the audio callback to end
+	}
+
+	void SoundManager::renderOffline(float* output, uint32_t frameCount)
+	{
+		std::fill_n(output, static_cast<size_t>(frameCount) * m_channels, 0.0f);
+		std::vector<float> analysis(static_cast<size_t>(frameCount) * m_channels, 0.0f);
+		mixSounds(output, analysis.data(), frameCount);
+
+		const uint32_t analysisFrames = std::min<uint32_t>(frameCount, FFT_SIZE * 2);
+		std::lock_guard lock(m_fftSampleMutex);
+		appendAnalysisSamples(analysis.data() + static_cast<size_t>(frameCount - analysisFrames) * m_channels, analysisFrames);
+	}
+
+	void SoundManager::endOfflineRender()
+	{
+		stopAllSounds();
+		playDevice();
+	}
+
 	void SoundManager::dataCallback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount)
 	{
 		(void)pInput; // added to avoid compiler warnings. It does nothing.
@@ -284,20 +338,7 @@ namespace Phoenix {
 		SoundManager* p_sm = (SoundManager*)pDevice->pUserData;
 		memset(p_sm->m_pOutputFFTF32, 0, sizeof(float) * SAMPLE_STORAGE);
 
-		std::vector<SP_Sound> soundsSnapshot;
-		{
-			std::lock_guard lock(p_sm->m_soundListMutex);
-			soundsSnapshot = p_sm->sound;
-		}
-
-		for (auto const& mySound : soundsSnapshot) {
-			if (!mySound->isPlaying())
-				continue;
-
-			const ma_uint32 framesRead = mySound->mixFrames(pOutputF32, p_sm->m_pOutputFFTF32, frameCount, p_sm->m_channels);
-			if (framesRead < frameCount)
-				mySound->stopSound();
-		}
+		p_sm->mixSounds(pOutputF32, p_sm->m_pOutputFFTF32, frameCount);
 
 		std::function<bool(const float*, uint32_t, uint32_t, uint32_t)> streamingAudioSink;
 		{
@@ -313,19 +354,11 @@ namespace Phoenix {
 		// Fill the sampleBuffer for the FFT analysis
 		frameCount = frameCount < FFT_SIZE * 2 ? frameCount : FFT_SIZE * 2;
 
-		// Just rotate the buffer; copy existing, append new - https://github.com/Gargaj/Bonzomatic/blob/master/src/platform_common/FFT.cpp
 		const float* samples = (const float*)p_sm->m_pOutputFFTF32;
 		if (samples) {
 			std::unique_lock lock(p_sm->m_fftSampleMutex, std::try_to_lock);
-			if (lock.owns_lock()) {
-				float* p_sample = p_sm->m_pSampleBuf;
-				for (uint32_t i = frameCount; i < (FFT_SIZE * 2); i++) {
-					*(p_sample++) = p_sm->m_pSampleBuf[i];
-				}
-				for (uint32_t i = 0; i < frameCount; i++) {
-					*(p_sample++) = (samples[i * 2] + samples[i * 2 + 1]) / 2.0f * p_sm->m_fAmplification;
-				}
-			}
+			if (lock.owns_lock())
+				p_sm->appendAnalysisSamples(samples, frameCount);
 		}
 	}
 

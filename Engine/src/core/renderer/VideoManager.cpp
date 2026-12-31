@@ -66,4 +66,20 @@ namespace Phoenix {
 		Logger::info(LogLevel::med, "Unloading videos...");
 		VideoMap_.clear();
 	}
+
+	void VideoManager::setOfflineDecoding(bool offline)
+	{
+		for (auto const& [source, video] : VideoMap_)
+			video->setOfflineDecoding(offline);
+	}
+
+	std::vector<std::string> VideoManager::takeDecodeErrors()
+	{
+		std::vector<std::string> failed;
+		for (auto const& [source, video] : VideoMap_) {
+			if (video->takeDecodeError())
+				failed.push_back(video->getFileName());
+		}
+		return failed;
+	}
 }

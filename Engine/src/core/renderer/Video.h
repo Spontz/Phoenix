@@ -50,6 +50,11 @@ namespace Phoenix {
 		void unload();
 
 		void renderVideo(double dTime);  // Render the video to the OpenGL texture at the specified time
+
+		// For video recording: stops the worker thread, so renderVideo decodes on the calling
+		// thread and shows exactly the frame of the requested time
+		void setOfflineDecoding(bool offline);
+		bool takeDecodeError();	// True once if decoding failed while offline
 		// warning: there are videos with variable framerate
 		double avgFramePeriod() const
 		{
@@ -64,7 +69,7 @@ namespace Phoenix {
 
 		bool loaded() const
 		{
-			return m_WorkerThread.joinable();
+			return m_bLoaded;
 		}
 
 		double videoDurationSecs() const
@@ -73,8 +78,13 @@ namespace Phoenix {
 		}
 
 	private:
+		void startWorker();
+		void stopWorker();
 		void decode();
 		int32_t decodePacket();
+		void convertFrame();	// Converts m_pFrame to the RGB image uploaded to the texture
+		void decodeOffline(double dTime);
+		bool receiveNextFrame();
 		int64_t seekTime(double dSeconds) const;  // Seek video and returns the frame number
 
 	private:
@@ -100,5 +110,14 @@ namespace Phoenix {
 		std::atomic_bool m_bNewFrame;
 		double m_dTime;
 		std::atomic_bool m_bStopWorkerThread;
+		bool m_bLoaded = false;
+
+		// Offline decoding state
+		bool m_bOffline = false;
+		bool m_bSeekPending = false;	// Position unknown: seek before decoding
+		bool m_bFramePending = false;	// m_pFrame holds a decoded frame that has not been shown yet
+		bool m_bDecodeError = false;
+		double m_dPendingTime = 0.0;
+		double m_dShownTime = -1.0;		// Time of the frame in the texture, negative if none
 	};
 }

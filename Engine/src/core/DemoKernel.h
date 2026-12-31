@@ -43,6 +43,7 @@ namespace Phoenix {
 #define DEMO_checkGLError() DEMO->m_Window->checkError_(__FILE__, __LINE__) 
 
 	class FramebufferStreamer;
+	class DemoRecorder;
 
 	// Demo status
 	enum DemoStatus : int8_t
@@ -64,6 +65,7 @@ namespace Phoenix {
 
 	class DemoKernel final
 	{
+		friend class DemoRecorder;	// Drives the time and the rendering while recording
 
 		struct KeyStatus final {
 			bool leftCtrl = false;
@@ -199,6 +201,8 @@ namespace Phoenix {
 		// Resources
 		Resource* m_pRes;
 		std::unique_ptr<FramebufferStreamer> m_framebufferStreamer;
+		std::unique_ptr<DemoRecorder> m_recorder;	// Video recording, only in slave mode
+		bool isRecording() const;
 		GLuint m_streamFramebuffer;
 		GLuint m_streamColorAttachment;
 		GLuint m_streamDepthAttachment;

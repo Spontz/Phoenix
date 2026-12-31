@@ -58,9 +58,9 @@ namespace Phoenix {
 			//throw std::exception();
 		}
 
-		m_bStopWorkerThread = true;
-		m_WorkerThread.join();
-		m_bStopWorkerThread = false;
+		stopWorker();
+		m_bLoaded = false;
+		m_bOffline = false;
 
 		if (m_uiTextureOGLName != 0) {
 			glDeleteTextures(1, &m_uiTextureOGLName);
@@ -314,12 +314,132 @@ namespace Phoenix {
 			nullptr
 		);
 
+		m_bLoaded = true;
+		startWorker();
+
+		return true;
+	}
+
+	void Video::startWorker()
+	{
+		m_bStopWorkerThread = false;
 		m_WorkerThread = std::thread([&] {
 			while (!m_bStopWorkerThread)
 				decode();
 			});
+	}
 
-		return true;
+	void Video::stopWorker()
+	{
+		if (!m_WorkerThread.joinable())
+			return;
+		m_bStopWorkerThread = true;
+		m_WorkerThread.join();
+		m_bStopWorkerThread = false;
+	}
+
+	void Video::setOfflineDecoding(bool offline)
+	{
+		if (!m_bLoaded || offline == m_bOffline)
+			return;
+
+		if (offline) {
+			stopWorker();
+			m_bSeekPending = true;
+			m_bDecodeError = false;
+		}
+		else {
+			avcodec_flush_buffers(m_pCodecContext);	// The decoder may be drained
+			m_dNextFrameTime = -1.0e9;				// Makes the worker seek to the current time
+		}
+		m_bOffline = offline;
+		if (!offline)
+			startWorker();
+	}
+
+	bool Video::takeDecodeError()
+	{
+		const bool failed = m_bDecodeError;
+		m_bDecodeError = false;
+		return failed;
+	}
+
+	// Decodes the next frame of the video stream into m_pFrame
+	bool Video::receiveNextFrame()
+	{
+		for (;;) {
+			int result = avcodec_receive_frame(m_pCodecContext, m_pFrame);
+			if (result == 0) {
+				const AVRational timeBase = m_pFormatContext->streams[m_VideoSource.m_iVideoStreamIndex]->time_base;
+				const int64_t timestamp = m_pFrame->best_effort_timestamp != AV_NOPTS_VALUE ? m_pFrame->best_effort_timestamp : m_pFrame->pts;
+				m_dPendingTime = timestamp != AV_NOPTS_VALUE ? av_q2d(timeBase) * timestamp : m_dShownTime + avgFramePeriod();
+				return true;
+			}
+			if (result == AVERROR_EOF)
+				return false;
+			if (result != AVERROR(EAGAIN)) {
+				m_bDecodeError = true;
+				return false;
+			}
+
+			if (av_read_frame(m_pFormatContext, m_pAVPacket) < 0) {
+				avcodec_send_packet(m_pCodecContext, nullptr);	// End of file: drain the decoder
+				continue;
+			}
+			if (m_pAVPacket->stream_index == m_VideoSource.m_iVideoStreamIndex && avcodec_send_packet(m_pCodecContext, m_pAVPacket) < 0)
+				m_bDecodeError = true;
+			av_packet_unref(m_pAVPacket);
+		}
+	}
+
+	// Shows the last frame whose time is not later than dTime
+	void Video::decodeOffline(double dTime)
+	{
+		const AVStream* stream = m_pFormatContext->streams[m_VideoSource.m_iVideoStreamIndex];
+		const double timeBase = av_q2d(stream->time_base);
+		const double startTime = stream->start_time != AV_NOPTS_VALUE ? stream->start_time * timeBase : 0.0;
+		const double target = startTime + dTime;
+		const double tolerance = 0.001;
+
+		// Seek on the first frame, when going back (loops) and on long jumps forward
+		if (m_bSeekPending || target < m_dShownTime - tolerance || target > m_dShownTime + 2.0) {
+			if (av_seek_frame(m_pFormatContext, m_VideoSource.m_iVideoStreamIndex, static_cast<int64_t>(target / timeBase), AVSEEK_FLAG_BACKWARD) < 0)
+				m_bDecodeError = true;
+			avcodec_flush_buffers(m_pCodecContext);
+			m_bSeekPending = false;
+			m_bFramePending = false;
+			m_dShownTime = -1.0;
+		}
+
+		for (;;) {
+			if (!m_bFramePending) {
+				if (!receiveNextFrame())
+					return;
+				m_bFramePending = true;
+			}
+			// Later frames wait for their time, except when there is nothing to show yet
+			if (m_dPendingTime > target + tolerance && m_dShownTime >= 0.0)
+				return;
+			convertFrame();
+			m_dShownTime = m_dPendingTime;
+			m_bFramePending = false;
+		}
+	}
+
+	void Video::convertFrame()
+	{
+		// Scale the image (pFrame) to the OpenGL image (glFrame), using the Convertex cotext
+		sws_scale(
+			m_pConvertContext,
+			m_pFrame->data,
+			m_pFrame->linesize,
+			0,
+			m_pCodecContext->height,
+			m_pGLFrame->data,
+			m_pGLFrame->linesize
+		);
+
+		m_bNewFrame = true;
 	}
 
 	void Video::decode()
@@ -382,6 +502,9 @@ namespace Phoenix {
 		}
 
 		m_dTime = dTime;
+
+		if (m_bOffline)
+			decodeOffline(dTime);
 
 		if (!m_bNewFrame)
 			return;
@@ -476,17 +599,7 @@ namespace Phoenix {
 				}
 
 				// Scale the image (pFrame) to the OpenGL image (glFrame), using the Convertex cotext
-				sws_scale(
-					m_pConvertContext,
-					m_pFrame->data,
-					m_pFrame->linesize,
-					0,
-					m_pCodecContext->height,
-					m_pGLFrame->data,
-					m_pGLFrame->linesize
-				);
-
-				m_bNewFrame = true;
+				convertFrame();
 				// Calculate the exact display time based on PTS
 				if (m_pFrame->pts != AV_NOPTS_VALUE)
 				{

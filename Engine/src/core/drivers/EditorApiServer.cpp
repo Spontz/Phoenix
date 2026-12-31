@@ -6,6 +6,7 @@
 #include "core/DemoKernel.h"
 #include "core/events/KeyEvent.h"
 #include "core/events/MouseEvent.h"
+#include "core/recording/DemoRecorder.h"
 #include "core/streaming/FramebufferStreamer.h"
 #include "core/utils/Logger.h"
 #include "core/utils/Utils.h"
@@ -15,6 +16,7 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <condition_variable>
 #include <cstdint>
@@ -230,6 +232,25 @@ namespace Phoenix {
 		std::mutex kSectionSyncStatusMutex;
 		std::unordered_map<std::string, SectionSyncStatus> kSectionSyncStatuses;
 
+		constexpr std::string_view kRecordingBusyMessage = "Phoenix is recording a video; changes are not applied until it finishes.";
+
+		// Stricter than extractNumber: the value of the key itself must be a finite number
+		bool extractRecordingNumber(std::string_view message, std::string_view key, double& value)
+		{
+			const std::string quotedKey = std::format("\"{}\"", key);
+			size_t pos = message.find(quotedKey);
+			if (pos == std::string_view::npos)
+				return false;
+			pos = message.find_first_not_of(" \t\r\n", pos + quotedKey.size());
+			if (pos == std::string_view::npos || message[pos] != ':')
+				return false;
+			pos = message.find_first_not_of(" \t\r\n", pos + 1);
+			if (pos == std::string_view::npos)
+				return false;
+			const auto result = std::from_chars(message.data() + pos, message.data() + message.size(), value);
+			return result.ec == std::errc{} && std::isfinite(value);
+		}
+
 		template <typename Response>
 		void writeCors(Response* response)
 		{
@@ -241,11 +262,27 @@ namespace Phoenix {
 				->writeHeader("Content-Type", "application/json");
 		}
 
+		// The status goes first: uWebSockets sends "200 OK" with the first header otherwise
 		template <typename Response>
 		void sendJson(Response* response, std::string_view status, std::string_view body)
 		{
+			response->writeStatus(status);
 			writeCors(response);
-			response->writeStatus(status)->end(body);
+			response->end(body);
+		}
+
+		// Refuses changes to the project while a video is being recorded
+		template <typename Response>
+		bool rejectWhileRecording(EditorApiServer& server, bool recording, Response* response, std::string_view body)
+		{
+			if (!recording)
+				return false;
+			std::string requestId;
+			EditorApiServer::extractString(body, "requestId", requestId);
+			server.publishRecordingWarning("change-rejected", kRecordingBusyMessage);
+			sendJson(response, "409 Conflict", std::format("{{\"requestId\":\"{}\",\"ok\":false,\"code\":\"recording-busy\",\"message\":\"{}\"}}",
+				EditorApiServer::escapeJson(requestId), EditorApiServer::escapeJson(kRecordingBusyMessage)));
+			return true;
 		}
 
 		std::string escapeJsonValue(std::string_view value)
@@ -2171,13 +2208,17 @@ namespace Phoenix {
 		m_running = false;
 
 		if (m_loop) {
+			// Close one loop iteration later: published messages (such as the last status of a
+			// recording) are sent at the end of the iteration that publishes them
 			m_loop->defer([this]() {
-				if (m_listenSocket) {
-					us_listen_socket_close(0, static_cast<us_listen_socket_t*>(m_listenSocket));
-					m_listenSocket = nullptr;
-				}
-				if (m_app)
-					m_app->close();
+				m_loop->defer([this]() {
+					if (m_listenSocket) {
+						us_listen_socket_close(0, static_cast<us_listen_socket_t*>(m_listenSocket));
+						m_listenSocket = nullptr;
+					}
+					if (m_app)
+						m_app->close();
+				});
 			});
 		}
 
@@ -2241,6 +2282,8 @@ namespace Phoenix {
 				body->append(chunk);
 				if (!last)
 					return;
+				if (rejectWhileRecording(*this, m_recordingActive, response, *body))
+					return;
 
 				std::string requestId;
 				std::string path;
@@ -2290,6 +2333,8 @@ namespace Phoenix {
 			response->onData([this, response, body](std::string_view chunk, bool last) {
 				body->append(chunk);
 				if (!last)
+					return;
+				if (rejectWhileRecording(*this, m_recordingActive, response, *body))
 					return;
 
 				std::string requestId;
@@ -2353,6 +2398,8 @@ namespace Phoenix {
 				body->append(chunk);
 				if (!last)
 					return;
+				if (rejectWhileRecording(*this, m_recordingActive, response, *body))
+					return;
 
 				std::string requestId;
 				std::string path;
@@ -2399,6 +2446,8 @@ namespace Phoenix {
 				body->append(chunk);
 				if (!last)
 					return;
+				if (rejectWhileRecording(*this, m_recordingActive, response, *body))
+					return;
 
 				std::string requestId;
 				std::string path;
@@ -2435,6 +2484,8 @@ namespace Phoenix {
 			response->onData([this, response, body](std::string_view chunk, bool last) {
 				body->append(chunk);
 				if (!last)
+					return;
+				if (rejectWhileRecording(*this, m_recordingActive, response, *body))
 					return;
 
 				std::string requestId;
@@ -2499,6 +2550,8 @@ namespace Phoenix {
 				body->append(chunk);
 				if (!last)
 					return;
+				if (rejectWhileRecording(*this, m_recordingActive, response, *body))
+					return;
 
 				GraphicsConfig config;
 				std::vector<ValidationDetail> details;
@@ -2539,6 +2592,8 @@ namespace Phoenix {
 				body->append(chunk);
 				if (!last)
 					return;
+				if (rejectWhileRecording(*this, m_recordingActive, response, *body))
+					return;
 
 				DemoSettings settings;
 				std::vector<ValidationDetail> details;
@@ -2570,6 +2625,8 @@ namespace Phoenix {
 				body->append(chunk);
 				if (!last)
 					return;
+				if (rejectWhileRecording(*this, m_recordingActive, response, *body))
+					return;
 
 				RuntimeLoopSettings settings;
 				std::vector<ValidationDetail> details;
@@ -2599,6 +2656,8 @@ namespace Phoenix {
 		});
 
 		app.del("/api/runtime/loop", [this](auto* response, auto*) {
+			if (rejectWhileRecording(*this, m_recordingActive, response, {}))
+				return;
 			Command command{};
 			command.type = CommandType::ClearLoop;
 			{
@@ -2624,6 +2683,8 @@ namespace Phoenix {
 			response->onData([this, response, body](std::string_view chunk, bool last) {
 				body->append(chunk);
 				if (!last)
+					return;
+				if (rejectWhileRecording(*this, m_recordingActive, response, *body))
 					return;
 
 				std::string requestId;
@@ -2660,6 +2721,8 @@ namespace Phoenix {
 			response->onData([this, response, body](std::string_view chunk, bool last) {
 				body->append(chunk);
 				if (!last)
+					return;
+				if (rejectWhileRecording(*this, m_recordingActive, response, *body))
 					return;
 
 				std::string requestId;
@@ -2701,6 +2764,8 @@ namespace Phoenix {
 				body->append(chunk);
 				if (!last)
 					return;
+				if (rejectWhileRecording(*this, m_recordingActive, response, *body))
+					return;
 
 				std::string requestId;
 				extractString(*body, "requestId", requestId);
@@ -2735,11 +2800,12 @@ namespace Phoenix {
 		});
 
 		app.ws<WebSocketData>("/ws", {
-			.open = [](auto* ws) {
+			.open = [this](auto* ws) {
 				auto* data = ws->getUserData();
 				data->clientId = kNextWebSocketClientId++;
 				data->webRtcPreviewRequested = false;
 				ws->subscribe(kRuntimeTopic);
+				ws->send(getRecordingStatus(), uWS::OpCode::TEXT);
 				Logger::info(LogLevel::high, "Editor API: Cacablu WebSocket client {} connected", data->clientId);
 			},
 			.message = [this](auto* ws, std::string_view message, uWS::OpCode opCode) {
@@ -2748,7 +2814,15 @@ namespace Phoenix {
 					return;
 				}
 				std::string type;
-				if (extractMessageType(message, type) && type.starts_with("webrtc.")) {
+				if (extractMessageType(message, type) && type == "recording.query") {
+					ws->send(getRecordingStatus(), uWS::OpCode::TEXT);
+					return;
+				}
+				if (type.starts_with("recording.")) {
+					enqueueRecordingMessage(type, message);
+					return;
+				}
+				if (type.starts_with("webrtc.")) {
 					auto* data = ws->getUserData();
 					if (type == "webrtc.enable")
 						data->webRtcPreviewRequested = true;
@@ -3208,6 +3282,12 @@ namespace Phoenix {
 			const Command command = commands.front();
 			commands.pop();
 
+			// The recorder drives the time and the image: transport and input have to wait
+			const bool recording = DEMO->m_recorder && DEMO->m_recorder->isActive();
+			if (recording && command.type != CommandType::StartRecording && command.type != CommandType::CancelRecording &&
+				command.type != CommandType::EnableWebRtc && command.type != CommandType::DisableWebRtc)
+				continue;
+
 			switch (command.type) {
 			case CommandType::Play:
 				DEMO->playDemo();
@@ -3324,10 +3404,100 @@ namespace Phoenix {
 					publishEvent(buildWebRtcStateMessage(DEMO->m_enableStreaming ? "enabled" : "disabled"));
 				}
 				break;
+			case CommandType::StartRecording:
+				if (DEMO->m_recorder) {
+					DEMO->m_recorder->start(*command.recording);
+					m_recordingActive = DEMO->m_recorder->isActive();
+				}
+				else {
+					m_recordingActive = false;
+					enqueueError("recording-unavailable", "Recording is only available in slave mode.");
+				}
+				break;
+			case CommandType::CancelRecording:
+				if (DEMO->m_recorder)
+					DEMO->m_recorder->cancel(command.recording->requestId, "cancelled from the editor");
+				break;
 			default:
 				break;
 			}
 		}
+	}
+
+	void EditorApiServer::enqueueRecordingMessage(std::string_view type, std::string_view message)
+	{
+		auto request = std::make_shared<RecordingRequest>();
+		extractString(message, "requestId", request->requestId);
+
+		Command command{};
+		if (type == "recording.start") {
+			command.type = CommandType::StartRecording;
+			request->complete = !request->requestId.empty() &&
+				extractRecordingNumber(message, "startTime", request->startTime) &&
+				extractRecordingNumber(message, "endTime", request->endTime) &&
+				extractRecordingNumber(message, "fps", request->fps) &&
+				extractString(message, "format", request->format) &&
+				extractString(message, "fileName", request->fileName);
+			// Changes to the project are refused from now on, not only once the main thread starts
+			m_recordingActive = true;
+		}
+		else if (type == "recording.cancel") {
+			command.type = CommandType::CancelRecording;
+		}
+		else {
+			enqueueError("unsupported-message", std::format("Unsupported message type: {}", type));
+			return;
+		}
+		command.recording = std::move(request);
+
+		std::lock_guard lock(m_commandMutex);
+		m_commands.emplace(std::move(command));
+	}
+
+	void EditorApiServer::setRecordingActive(bool active, std::string_view requestId)
+	{
+		std::lock_guard lock(m_recordingMutex);
+		m_recordingActive = active;
+		m_recordingRequestId = requestId;
+	}
+
+	void EditorApiServer::publishRecordingStatus(std::string_view status)
+	{
+		{
+			std::lock_guard lock(m_recordingMutex);
+			m_recordingStatus = status;
+		}
+		publishEvent(status);
+	}
+
+	void EditorApiServer::publishRecordingEvent(std::string_view event)
+	{
+		publishEvent(event);
+	}
+
+	void EditorApiServer::publishRecordingWarning(std::string_view code, std::string_view message)
+	{
+		std::string requestId;
+		{
+			std::lock_guard lock(m_recordingMutex);
+			requestId = m_recordingRequestId;
+		}
+		Logger::info(LogLevel::med, "Recording warning: {}", std::string(message));
+		publishEvent(std::format("{{\"type\":\"recording.warning\",\"requestId\":\"{}\",\"code\":\"{}\",\"message\":\"{}\"}}",
+			escapeJson(requestId), escapeJson(code), escapeJson(message)));
+	}
+
+	float EditorApiServer::getDemoEndTime() const
+	{
+		return m_runtimeLoopOverrideActive ? m_runtimeLoopPreviousEndTime : DEMO->m_demoEndTime;
+	}
+
+	std::string EditorApiServer::getRecordingStatus() const
+	{
+		std::lock_guard lock(m_recordingMutex);
+		if (!m_recordingStatus.empty())
+			return m_recordingStatus;
+		return R"({"type":"recording.status","requestId":"","state":"idle","progress":0,"frame":0,"totalFrames":0,"time":0,"fps":0,"format":"","width":0,"height":0,"fileName":"","path":"","code":"","message":""})";
 	}
 
 	void EditorApiServer::publishRuntimeState()

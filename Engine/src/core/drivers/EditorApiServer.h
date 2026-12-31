@@ -7,6 +7,7 @@
 #include <array>
 #include <chrono>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <queue>
 #include <string>
@@ -23,6 +24,7 @@ namespace uWS {
 
 namespace Phoenix {
 
+	struct RecordingRequest;
 	class EditorApiServer final {
 	public:
 		static EditorApiServer& getInstance();
@@ -33,6 +35,13 @@ namespace Phoenix {
 		void shutdown();
 		void applyRemoteInputToImGui();
 		bool isRemoteKeyPressed(int32_t key) const;
+
+		// Video recording (main thread, except where noted)
+		void setRecordingActive(bool active, std::string_view requestId);
+		void publishRecordingStatus(std::string_view status);	// Also sent to clients that connect later
+		void publishRecordingEvent(std::string_view event);
+		void publishRecordingWarning(std::string_view code, std::string_view message);	// Any thread
+		float getDemoEndTime() const;	// End of the demo, ignoring a runtime loop override
 
 	private:
 		enum class CommandType {
@@ -49,7 +58,9 @@ namespace Phoenix {
 			KeyDown,
 			KeyUp,
 			EnableWebRtc,
-			DisableWebRtc
+			DisableWebRtc,
+			StartRecording,
+			CancelRecording
 		};
 
 		struct Command {
@@ -66,6 +77,7 @@ namespace Phoenix {
 			int32_t scancode;
 			int32_t mods;
 			bool repeat;
+			std::shared_ptr<const RecordingRequest> recording;	// StartRecording and CancelRecording
 		};
 		using RemoteInputEvent = Command;
 		using WebRtcSignalSender = std::function<void(std::string_view type, std::string_view payload, std::string_view sdpMid)>;
@@ -89,6 +101,9 @@ namespace Phoenix {
 		void processSectionReplaceRequests();
 		void processAssetImpactRequests();
 		void publishRuntimeState();
+		void enqueueRecordingMessage(std::string_view type, std::string_view message);
+		bool isRecordingActive() const { return m_recordingActive; }
+		std::string getRecordingStatus() const;
 		std::string buildRuntimeStateMessage() const;
 		std::string buildErrorMessage(std::string_view code, std::string_view message) const;
 		std::string buildWebRtcOfferMessage(int32_t sessionId, std::string_view sdp) const;
@@ -132,5 +147,9 @@ namespace Phoenix {
 		bool m_runtimeLoopPreviousEnabled = false;
 		float m_runtimeLoopPreviousStartTime = 0.0f;
 		float m_runtimeLoopPreviousEndTime = 0.0f;
+		std::atomic_bool m_recordingActive = false;
+		mutable std::mutex m_recordingMutex;
+		std::string m_recordingRequestId;	// Guarded by m_recordingMutex
+		std::string m_recordingStatus;		// Last status, guarded by m_recordingMutex
 	};
 }

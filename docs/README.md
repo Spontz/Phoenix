@@ -10,6 +10,8 @@ A Phoenix demo is a data folder with a set of `.spo` scripts. Each script descri
 | [Scripting](scripting.md) | `.spo` format, common section fields, blending, expressions, shader uniforms and spline files |
 | [Configuration](configuration.md) | `control.spo`, `graphics.spo` and `loader.spo` |
 | [Bundled shaders](shaders.md) | Post-processing and model shaders that ship with the engine |
+| [Recording](recording.md) | Recording the demo to a video file from Cacablu |
+| [Live preview](preview-streaming.md) | WebRTC streaming of the window to the Cacablu Preview panel |
 
 Ready to use section templates, with every parameter commented, are in [Launcher/CodeTemplates](../Launcher/CodeTemplates).
 

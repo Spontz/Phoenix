@@ -23,7 +23,6 @@ To test a fix, use `Launcher_WD/data_templates_test` (its README lists what runs
 | 14 | Low | Color of the `legacy` PBR shaders | Code |
 | 16-18, 20 | - | Faults of the same kind in the Shader Editor | Code |
 | 21 | Low | The shininess of OBJ files is ignored | Seen |
-| 22 | Medium | The editor API answers `200 OK` to failed requests | Seen |
 | 23 | Low | `graphics-api-smoke.ps1` stops before testing anything | Seen |
 | 24 | Medium | Some post-processing shaders zoom in when the FBO they draw into is smaller than the one they read | Seen |
 
@@ -94,14 +93,6 @@ To test a fix, use `Launcher_WD/data_templates_test` (its README lists what runs
 **Cause.** The randomness depends only on the particle number within its emitter, so every vertex of the model produces the same pattern.
 
 **Proposed fix.** Add `gl_PrimitiveIDIn` to the seed, as the `update.glsl` of `drawEmitterScene` does.
-
-### 22. The editor API answers `200 OK` to failed requests
-
-**Where it was seen.** Testing the editor API: a runtime loop that ends before it starts gets an error body, but the status is `200`. `runtime-loop-api-smoke.ps1` fails for this reason.
-
-**Cause.** `sendJson` in [EditorApiServer.cpp](../Engine/src/core/drivers/EditorApiServer.cpp) writes the CORS headers before the status. uWebSockets sends `200 OK` with the first header and ignores the later status.
-
-**Proposed fix.** Call `writeStatus` first and then `writeCors`. Then check Cacablu: it tests `response.ok`, so errors that it accepts today would start to be reported.
 
 ## Low
 

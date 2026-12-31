@@ -9,6 +9,7 @@ data/
   config/       global configuration, loaded first (control.spo, graphics.spo, loader.spo)
   resources/    engine shaders and textures
   pool/         your assets (any folder name works)
+  output/       videos recorded from Cacablu (created when needed)
   *.spo         one section per file
 ```
 

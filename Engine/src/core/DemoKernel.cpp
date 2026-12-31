@@ -4,6 +4,7 @@
 #include "main.h"
 #include "core/scripting/SpoReader.h"
 #include "core/drivers/EditorApiServer.h"
+#include "core/recording/DemoRecorder.h"
 #include "core/resource/Resource.h"
 #include "core/streaming/FramebufferStreamer.h"
 
@@ -63,6 +64,13 @@ namespace Phoenix {
 	{
 		uint16_t key = e.GetKeyCode();
 		bool EventHandled = false;
+
+		// While recording only ESC does something: it cancels the recording
+		if (isRecording()) {
+			if (key == Key::EXIT)
+				m_recorder->cancel({}, "ESC pressed in Phoenix");
+			return true;
+		}
 
 		if (key == Key::EXIT)
 		{
@@ -128,6 +136,9 @@ namespace Phoenix {
 		uint16_t key = e.GetKeyCode();
 		bool EventHandled = false;
 
+		if (isRecording())
+			return true;
+
 		if (m_debug) {
 			EventHandled = true;
 			if (m_status & DemoStatus::PAUSE)
@@ -160,7 +171,7 @@ namespace Phoenix {
 
 	bool DemoKernel::OnMouseButtonPressed(MouseButtonPressedEvent& e)
 	{
-		if (m_debug && !ImGuiWantCaptureMouse()) {
+		if (m_debug && !isRecording() && !ImGuiWantCaptureMouse()) {
 			return m_Window->OnMouseButtonPressed(e.GetMouseButton());
 		}
 		return true;
@@ -168,7 +179,7 @@ namespace Phoenix {
 
 	bool DemoKernel::OnMouseButtonReleased(MouseButtonReleasedEvent& e)
 	{
-		if (m_debug && !ImGuiWantCaptureMouse()) {
+		if (m_debug && !isRecording() && !ImGuiWantCaptureMouse()) {
 			return m_Window->OnMouseButtonReleased(e.GetMouseButton());
 		}
 		return true;
@@ -176,7 +187,7 @@ namespace Phoenix {
 
 	bool DemoKernel::OnMouseMoved(MouseMovedEvent& e)
 	{
-		if (m_debug && !ImGuiWantCaptureMouse()) {
+		if (m_debug && !isRecording() && !ImGuiWantCaptureMouse()) {
 			return m_Window->OnMouseMoved(e.GetX(), e.GetY());
 		}
 		return true;
@@ -184,7 +195,7 @@ namespace Phoenix {
 
 	bool DemoKernel::OnMouseScrolled(MouseScrolledEvent& e)
 	{
-		if (m_debug && !ImGuiWantCaptureMouse()) {
+		if (m_debug && !isRecording() && !ImGuiWantCaptureMouse()) {
 			return m_Window->OnMouseScrolled(e.GetXOffset(), e.GetYOffset());
 		}
 		return true;
@@ -200,6 +211,9 @@ namespace Phoenix {
 	{
 		if (e.GetWidth() < 320 || e.GetHeight() < 240)
 			return true;
+
+		if (isRecording())
+			return true;	// The size of the video cannot change
 
 		if (!m_WindowResizing) {
 			m_WindowResizing = true;
@@ -460,7 +474,15 @@ namespace Phoenix {
 		// get initial sync timer values
 		initTimer();
 
+		if (m_slaveMode)
+			m_recorder = std::make_unique<DemoRecorder>(*this);
+
 		return true;
+	}
+
+	bool DemoKernel::isRecording() const
+	{
+		return m_recorder && m_recorder->isActive();
 	}
 
 	void DemoKernel::initNetwork()
@@ -486,6 +508,14 @@ namespace Phoenix {
 #ifdef PROFILE_PHOENIX
 			PX_PROFILE_SCOPE("RunLoop");
 #endif
+
+			// Recording renders its own frames at a fixed time step
+			if (isRecording()) {
+				m_recorder->update();
+				m_Window->OnUpdate();
+				EditorApiServer::getInstance().update();
+				continue;
+			}
 
 			// Evaluate the time of the demo
 			if (m_status & DemoStatus::PLAY) {
@@ -662,6 +692,10 @@ namespace Phoenix {
 	void DemoKernel::Close()
 	{
 		Logger::info(LogLevel::low, "Clearing memory...");
+		if (m_recorder) {
+			m_recorder->shutdown();
+			m_recorder.reset();
+		}
 		if (m_slaveMode)
 			EditorApiServer::getInstance().shutdown();
 

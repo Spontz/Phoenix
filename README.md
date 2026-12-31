@@ -94,7 +94,26 @@ After running either script, open the generated solution in `phoenix_vs2026` and
 
 ## Editor
 
-The editor that works with this engine is [Cacablu](https://github.com/Spontz/Cacablu). To connect it, `Launcher\data\config\control.spo` must contain `slave 1`, so that Phoenix listens on `127.0.0.1:29100`.
+The editor that works with this engine is [Cacablu](https://github.com/Spontz/Cacablu), which runs in the browser. It holds the whole demo in a project file, sends it to Phoenix and shows the engine live while you work.
+
+<p align="center">
+  <img src="img/screenshots/cacablu_overview.jpg" alt="Cacablu with the Pool, the live preview of a comic-style car, the bar editor and the timeline"><br>
+  <sub>Pool of assets, live preview, bar editor and timeline with markers</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="img/screenshots/cacablu_shader.jpg" alt="Shader editor over a timeline, with metaballs in the preview"><br><sub>Editing a shader: the engine reloads it while running</sub></td>
+    <td width="50%"><img src="img/screenshots/cacablu_inspector.jpg" alt="Inspector with a 3D view of the car model"><br><sub>Inspector with a 3D view of the models of the Pool</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="img/screenshots/cacablu_recording.jpg" alt="Recording panel with the progress of a video of the city"><br><sub><a href="docs/recording.md">Recording</a> the demo to a video, with its sound (MP4 or uncompressed AVI), into <code>data\output\</code></sub></td>
+  </tr>
+</table>
+
+To connect it, `Launcher\data\config\control.spo` must contain `slave 1`, so that Phoenix listens on `127.0.0.1:29100`.
+
+> **Note:** opening a project in Cacablu makes the data folder Phoenix runs on match the project: the `pool` folder is replaced, `control.spo` and `graphics.spo` are rewritten and **the `.spo` section files that are not in the project are deleted**. Keep a copy of hand-written scripts.
 
 When launching the Debug build outside Visual Studio, always use the same working directory configured by CMake and pass the matching data folder explicitly:
 
@@ -114,6 +133,7 @@ The [docs](docs/README.md) folder explains how to write a demo:
 * [Configuration](docs/configuration.md): `control.spo`, `graphics.spo` and `loader.spo`.
 * [Section reference](docs/README.md#section-reference): what each section does, its parameters and variables, and examples.
 * [Bundled shaders](docs/shaders.md): post-processing and model shaders that ship with the engine.
+* [Recording](docs/recording.md): video recording of the demo from Cacablu.
 
 ## Shader reference
 
@@ -201,5 +221,5 @@ uniform sampler2D iChannel2 fbo0 MIPMAP
 
 
 <p align="center">
-  <img width="400" height="400" src="/img/spontzLogo.jpg">
+  <img width="400" height="400" src="img/spontzLogo.jpg">
 </p>

@@ -3,6 +3,8 @@
 /build
 demo_log.txt
 /Launcher/data/pool*
+# Videos recorded from Cacablu
+/Launcher/data/output
 /Launcher_WD*
 *.spo
 /.agents
