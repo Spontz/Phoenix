@@ -69,8 +69,10 @@ namespace Phoenix {
 	{
 		if (m_pExprCamera)
 			delete m_pExprCamera;
-		if (m_pCam)
+		if (m_pCam) {
+			m_demo.m_cameraManager.releaseCamera(m_pCam);
 			delete m_pCam;
+		}
 	}
 
 	bool sCameraTarget::load()
@@ -162,7 +164,8 @@ namespace Phoenix {
 		m_pExprCamera->SymbolTable.add_variable("Near", m_fCamFinalFrustumNear);
 		m_pExprCamera->SymbolTable.add_variable("Far", m_fCamFinalFrustumFar);
 
-		if (!m_pExprCamera->compileFormula())
+		// Spline mode has no expression block: compiling an empty one is an error
+		if (!expressionRun.empty() && !m_pExprCamera->compileFormula())
 			Logger::error("Camera Target [{}]: Error while compiling the expression, default values used", identifier);
 		m_pExprCamera->executeFormula();
 

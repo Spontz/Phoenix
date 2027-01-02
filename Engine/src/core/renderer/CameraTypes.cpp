@@ -216,7 +216,9 @@ namespace Phoenix {
 		const auto m1 = glm::lookAt({ 0,0,0 }, m_Front, m_Up); // Up should be always normalized
 		const auto mRot = glm::orientate4(glm::vec3(glm::radians(m_Pitch), glm::radians(m_Roll), glm::radians(m_Yaw)));
 		const auto mTrans = glm::translate(-m_Position);
-		return (m1 * mRot * mTrans);
+		// The extra angles rotate around the camera axes (after looking at the target), so roll
+		// is a roll whatever direction the camera looks at
+		return (mRot * m1 * mTrans);
 	}
 
 	void CameraProjectionTarget::processKeyboard(CameraMovement direction, float deltaTime)

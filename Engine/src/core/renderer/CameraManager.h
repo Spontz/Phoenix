@@ -32,6 +32,8 @@ namespace Phoenix {
 		void init();
 		void setInternalCameraAsActive();			// Sets Internal Camera as Active Camera
 		void setActiveCamera(Camera* newCamera);	// Set the "newCamera" as Active camera
+		// Called before a camera is destroyed: the active one must never dangle
+		void releaseCamera(const Camera* camera) { if (m_pActiveCamera == camera) m_pActiveCamera = m_pInternalCamera; }
 		void resetInternalCamera();
 		void increaseInternalCameraSpeed(float value);
 		void decreaseInternalCameraSpeed(float value);

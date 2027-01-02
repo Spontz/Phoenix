@@ -192,6 +192,8 @@ namespace Phoenix {
 			float demoEnd = 0.0f;
 			bool debug = true;
 			bool slave = true;
+			float demoBpm = 0.0f;	// Optional in requests: 0 keeps the current tempo
+			std::string loader;		// Optional in requests: loading screen script (config/loader.spo)
 		};
 
 		struct DemoSettingsApplyResult {
@@ -1886,6 +1888,7 @@ namespace Phoenix {
 			settings.demoEnd = DEMO->m_demoEndTime;
 			settings.debug = DEMO->m_debug;
 			settings.slave = DEMO->m_slaveMode;
+			settings.demoBpm = DEMO->m_demoBpm;
 			return settings;
 		}
 
@@ -1897,7 +1900,7 @@ namespace Phoenix {
 		std::string buildDemoSettingsJson(const DemoSettings& settings)
 		{
 			return std::format(
-				"{{\"demoName\":\"{}\",\"loop\":{},\"sound\":{},\"debugFloor\":{},\"logDetail\":{},\"demoStart\":{},\"demoEnd\":{},\"debug\":{},\"slave\":{}}}",
+				"{{\"demoName\":\"{}\",\"loop\":{},\"sound\":{},\"debugFloor\":{},\"logDetail\":{},\"demoStart\":{},\"demoEnd\":{},\"debug\":{},\"slave\":{},\"demoBpm\":{}}}",
 				escapeJsonValue(settings.demoName),
 				settings.loop ? "true" : "false",
 				settings.sound ? "true" : "false",
@@ -1906,7 +1909,8 @@ namespace Phoenix {
 				formatGraphicsNumber(settings.demoStart),
 				formatGraphicsNumber(settings.demoEnd),
 				settings.debug ? "true" : "false",
-				settings.slave ? "true" : "false"
+				settings.slave ? "true" : "false",
+				formatGraphicsNumber(settings.demoBpm)
 			);
 		}
 
@@ -1948,6 +1952,8 @@ namespace Phoenix {
 				addValidationDetail(details, "demoEnd", "Demo end must be a non-negative number.");
 			if (settings.logDetail < 0 || settings.logDetail > 3)
 				addValidationDetail(details, "logDetail", "Log detail must be between 0 and 3.");
+			if (!std::isfinite(settings.demoBpm) || settings.demoBpm < 0.0f || settings.demoBpm > 1000.0f)
+				addValidationDetail(details, "demoBpm", "Demo BPM must be between 0 and 1000.");
 			return details.empty();
 		}
 
@@ -1970,6 +1976,13 @@ namespace Phoenix {
 				addValidationDetail(details, "logDetail", "Log detail is required.");
 			if (!EditorApiServer::extractNumber(body, "demoEnd", settings.demoEnd))
 				addValidationDetail(details, "demoEnd", "Demo end is required.");
+			EditorApiServer::extractNumber(body, "demoBpm", settings.demoBpm);
+			std::string loaderBase64;
+			if (EditorApiServer::extractString(body, "loaderBase64", loaderBase64) && !loaderBase64.empty()) {
+				settings.loader = decodeBase64Text(loaderBase64);
+				if (!settings.loader.starts_with(":::loading"))
+					addValidationDetail(details, "loaderBase64", "The loading screen script must start with :::loading.");
+			}
 
 			settings.demoStart = 0.0f;
 			settings.debug = true;
@@ -1994,6 +2007,10 @@ namespace Phoenix {
 			content += std::format("demo_end {}\r\n", formatGraphicsNumber(settings.demoEnd));
 			content += "slave 1\r\n";
 			content += std::format("log_detail {}\r\n", normalizeLogDetail(settings.logDetail));
+			// Settings the editor may not send must survive the rewrite of the file
+			content += std::format("demo_bpm {}\r\n", formatGraphicsNumber(DEMO->m_demoBpm));
+			content += std::format("debugEnableAxis {}\r\n", DEMO->m_debugEnableAxis ? 1 : 0);
+			content += std::format("debugFontSize {}\r\n", formatGraphicsNumber(DEMO->m_debugFontSize));
 			return content;
 		}
 
@@ -2020,12 +2037,15 @@ namespace Phoenix {
 				DEMO->m_soundManager.stopAllSounds();
 			DEMO->m_demoStartTime = 0.0f;
 			DEMO->m_demoEndTime = settings.demoEnd;
+			if (settings.demoBpm > 0.0f)
+				DEMO->m_demoBpm = settings.demoBpm;
 			DEMO->m_slaveMode = true;
 			DEMO->m_logLevel = static_cast<LogLevel>(normalizeLogDetail(settings.logDetail));
 			Logger::setLogLevel(DEMO->m_logLevel);
 
 			std::string writeError;
-			if (!writeTextFileAtomically(demoControlFilePath(), buildDemoControlSpo(settings), writeError)) {
+			if (!writeTextFileAtomically(demoControlFilePath(), buildDemoControlSpo(settings), writeError) ||
+				(!settings.loader.empty() && !writeTextFileAtomically(demoControlFilePath().replace_filename("loader.spo"), settings.loader, writeError))) {
 				return {
 					.status = "500 Internal Server Error",
 					.body = buildDemoSettingsError("demo-settings-write-failed", writeError, settings.requestId)
@@ -2858,7 +2878,8 @@ namespace Phoenix {
 			}
 		});
 
-		app.listen("127.0.0.1", m_port, [this](auto* token) {
+		// Exclusive: otherwise a second instance also binds the port and the editor talks to either
+		app.listen("127.0.0.1", m_port, LIBUS_LISTEN_EXCLUSIVE_PORT, [this](auto* token) {
 			m_listenSocket = token;
 			m_listening = token != nullptr;
 

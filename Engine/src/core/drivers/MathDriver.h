@@ -24,6 +24,6 @@ namespace Phoenix {
 		exprtk::parser<float>		Parser;
 
 	private:
-		bool						valid; // Is the expression valid?
+		bool						valid = false; // Is the expression valid?
 	};
 }

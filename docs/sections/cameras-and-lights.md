@@ -85,7 +85,7 @@ Expression variables:
 |---|---|---|
 | `PosX`, `PosY`, `PosZ` | `0, 0, 3` | Position |
 | `TargetX`, `TargetY`, `TargetZ` | `0, 0, 0` | Point the camera looks at |
-| `Yaw`, `Pitch`, `Roll` | `0, 0, 0` | Extra rotation in degrees, applied on top of the look-at direction |
+| `Yaw`, `Pitch`, `Roll` | `0, 0, 0` | Extra rotation in degrees around the camera's own axes, applied on top of the look-at direction (`Roll` tilts the horizon) |
 | `Fov` | `45` | Vertical field of view in degrees |
 | `Near`, `Far` | `0.1`, `10000` | Clipping planes |
 | `cPosX` ... `cFar`, `cTargetX`, `cTargetY`, `cTargetZ` | | Read only: the spline values in mode 3 |
@@ -129,10 +129,6 @@ layer 0
 
 fCameraMode 1
 spline /pool/splines/camera.spline
-
-[expression:run]
-; Not used in mode 1. Without a block the log reports "Empty expression"
-PosX:=0;
 ```
 
 ## light

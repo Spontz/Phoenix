@@ -16,7 +16,6 @@ To test a fix, use `Launcher_WD/data_templates_test` (its README lists what runs
 | 4 | High | Release hung once | Unknown cause |
 | 6 | Medium | `nP` is one behind in `drawParticles` | Seen |
 | 7 | Medium | `velX`, `velY`, `velZ` do nothing | Code |
-| 9 | Medium | Cameras in spline mode log an error | Seen |
 | 10 | Medium | `drawEmitterSceneEx` repeats the same pattern on every emitter | Code |
 | 12 | Low | Extra image and FBO particles are not drawn | Code |
 | 13 | Low | Fixed color function in `drawVolumeImage` | Code |
@@ -78,14 +77,6 @@ To test a fix, use `Launcher_WD/data_templates_test` (its README lists what runs
 **Cause.** The variables are registered in [drawEmitterScene.cpp](../Engine/src/sections/drawEmitterScene.cpp) and [drawEmitterSpline.cpp](../Engine/src/sections/drawEmitterSpline.cpp), but their value never reaches a shader.
 
 **Proposed fix.** Send them as `uniform vec3 u_v3Velocity` and add them to the velocity of each particle at birth in the `update.glsl` shaders. With a value of 0 the result does not change. Do not remove the variables: scripts that assign them would stop compiling.
-
-### 9. Cameras in spline mode log an error
-
-**Where it was seen.** Testing the camera examples: in mode 1, without an `[expression:run]` block, the log says "Empty expression".
-
-**Cause.** [cameraFPS.cpp](../Engine/src/sections/cameraFPS.cpp) and [cameraTarget.cpp](../Engine/src/sections/cameraTarget.cpp) compile the expression in every mode.
-
-**Proposed fix.** Compile and run it only if the block is not empty. Remove the placeholder block from the example in [cameras-and-lights.md](sections/cameras-and-lights.md).
 
 ### 10. `drawEmitterSceneEx` repeats the same pattern on every emitter
 

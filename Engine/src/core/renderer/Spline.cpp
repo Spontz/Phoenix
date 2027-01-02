@@ -94,6 +94,9 @@ namespace Phoenix {
 		if (cnt != 0) {
 			cnt--;
 		}
+		// The last key step is computed with floats and can be slightly below the duration: at the
+		// very end no key was found above, and key[cnt + 1] would read past the array
+		cnt = std::min(cnt, keys - 2);
 
 		key0 = key[cnt];
 		key1 = key[cnt + 1];
